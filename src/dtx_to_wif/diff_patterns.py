@@ -280,7 +280,10 @@ def run_diff_weaving() -> None:
 
     diff_strs = diff_patterns(pattern1=pattern1, pattern2=pattern2)
 
-    for diff in diff_strs:
-        print(diff)
-    else:
+    num_diffs = len(diff_strs)
+    if num_diffs == 0:
         print("The patterns match")
+    else:
+        for diff in diff_strs:
+            print(diff)
+        print(f"The patterns have {num_diffs} differences")
