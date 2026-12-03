@@ -1,41 +1,47 @@
-#!/usr/bin/env python
-import pathlib
-import sys
+from typing import BinaryIO
 
 import numpy
 from numpy.typing import NDArray
 
-from dtx_to_wif import BinaryFileReader, PatternData, WarpWeftData, write_wif
+from dtx_to_wif import BinaryFileReader, PatternData, WarpWeftData
 
 EmptyArray = numpy.array([], dtype=numpy.uint8)
 EmptyArray.reshape([0, 0])
 
 
-def read_wrk(bfr: BinaryFileReader, filename: str) -> list[PatternData]:
+def read_wrk(f: BinaryIO, filename: str) -> list[PatternData]:
     """Read a ProWeave .wrk weaving file as PatternData
 
     Does not read per-thread thickness and separation,
     because that information is apparently not present.
 
     Args:
-        f: A readable binary file
+        f: A readable binary file.
         filename: The file name. Used as the pattern name
             (or part of the pattern name if the WRK file
             contains more than one pattern).
 
     Returns:
         patterns: One or more weaving patterns.
+
+    Notes:
+    The spec I have does not give the order of indices for tieup;
+    the answer is [num_treadles, num_shafts].
+
+    The treadling is in reverse order.
     """
+    bfr = BinaryFileReader(f, big_endian=False)
+
     # Read and check header
     header = bfr.read_bytes(7)
     if header != b"PROWIN\0":
-        raise RuntimeError(f"Not a ProWeave file: {header=}")
+        raise RuntimeError(f"Not a ProWeave WRK file: {header=}")
     version = bfr.read_uint8()
     if version != 2:
         raise RuntimeError("Not version 4.5")
     file_type = bfr.read_uint8()
     if file_type != 1:
-        raise RuntimeError(f"Not a Workspace file: {file_type=}")
+        raise RuntimeError(f"Not a ProWeave WRK file: {file_type=}")
 
     # Read and ignore canvas state
     bfr.read_int16()  # scale_x
@@ -58,9 +64,9 @@ def read_wrk(bfr: BinaryFileReader, filename: str) -> list[PatternData]:
     # * weft colors: an array of shape [num_weft_threads, 1]
     #   of 0-based color table indices
     # * threading: a boolean array of shape [num_shafts, num_warp_threads]
-    # * tieup: a boolean array of shape
-    #      ?[num_shafts, num_treadles]? OR THE REVERSE
+    # * tieup: a boolean array of shape [num_treadles, num_shafts]
     # * treadling: a boolean array of shape [num_weft_threads, num_treadles]
+    #   with the first index (weft) in reverse order from WIF!
     num_arrays = bfr.read_uint16()
     arrays = [read_design_item(bfr) for i in range(num_arrays)]
     for i, array in enumerate(arrays):
@@ -152,7 +158,7 @@ def read_one_pattern(
         f"{warp_colors_index=}, {weft_colors_index=}, "
         f"{threading_index=}, {tieup_index=}, {treadling_index=}"
     )
-    color_range = (0, 256)
+    color_range = (0, 255)
     bfr.read_int16()  # cloth_simulation_scale_x
     bfr.read_int16()  # cloth_simulation_scale_y
     read_rect(bfr)  # cloth_simulation_rect
@@ -162,8 +168,8 @@ def read_one_pattern(
     weft_colors = parse_warp_or_weft_colors(arrays[weft_colors_index])
     default_weft_color = warp_colors.get(1, 2)
     threading = parse_bool_array(arrays[threading_index].T)
-    tieup = parse_bool_array(arrays[tieup_index])  # TODO: SHOULD THIS BE TRANSPOSED?
-    treadling = parse_bool_array(arrays[treadling_index])
+    tieup = parse_bool_array(arrays[tieup_index].T)
+    treadling = parse_bool_array(arrays[treadling_index][::-1, ::])
     return PatternData(
         name=name,
         threading=threading,
@@ -177,6 +183,7 @@ def read_one_pattern(
         warp_colors=warp_colors,
         weft_colors=weft_colors,
         source_program="ProWeave",
+        source_version="2",
         notes=notes,
     )
 
@@ -237,20 +244,3 @@ def read_rgb(bfr: BinaryFileReader) -> tuple[int, int, int]:
 
 def read_rect(bfr: BinaryFileReader) -> list[int]:
     return [bfr.read_int16() for _ in range(4)]
-
-
-def run():
-    if len(sys.argv) <= 1:
-        raise RuntimeError("Must specify file to convert")
-    filepath = pathlib.Path(sys.argv[1])
-    with filepath.open("rb") as f:
-        bfr = BinaryFileReader(f, big_endian=False)
-        patterns = read_wrk(bfr=bfr, filename=filepath.stem)
-    for i, pattern in enumerate(patterns):
-        outpath = filepath.with_stem(pattern.name).with_suffix(".wif")
-        with outpath.open("w") as f:
-            print(f"Writing pattern {i + 1} of {len(patterns)}: '{outpath}'")
-            write_wif(f, pattern)
-
-
-run()
