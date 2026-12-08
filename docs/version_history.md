@@ -1,5 +1,9 @@
 # Version History
 
+## 4.8.0b1 2026-12-08
+
+* Add support for ProWeave WRK files, including command line utility `wrk_to_wif`.
+
 ## 4.7.1 2026-09-03
 
 * Bug fix for reading FiberWorks dtx files: read the sinking shed indicator.
