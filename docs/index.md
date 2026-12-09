@@ -140,6 +140,9 @@ resolve some of the ambiguity and gives me reasonable confidence in the reader.
 This code does not attempt to read fiber thickness or spacing, nor the sinking shed flag,
 as the .WRK file format does not appear to support those.
 
+Any pattern whose tieup looks like a liftplan (treadle N tied only to shaft N for all treadles) is written as a liftplan.
+ProWeave .WRK files do contain a liftplan flag, but it was not set in the sample I received, so I concluded I should not rely on it.
+
 The .WRK file format is unique among supported formats in that it can store multiple patterns.
 As such, it is not supported by the generic functions [dtx_to_wif.read_pattern_file][dtx_to_wif.read_pattern_file] and [dtx_to_wif.read_pattern_data][dtx_to_wif.read_pattern_data].
 To read .WRK files into memory, call [dtx_to_wif.read_wrk][dtx_to_wif.read_wrk].
