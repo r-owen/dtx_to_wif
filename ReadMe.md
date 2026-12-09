@@ -7,6 +7,7 @@ This package provides:
     * `dtx_to_wif` converts Fiberworks .dtx files.
     * `twa_to_wif` converts TempoWeave .twa files.
     * `wpo_to_wif` converts WeavePoint .wpo files, though some information is lost.
+    * `wrk_to_wif` converts ProWeave .WRK files.
 
 * Command-line utility `diff_weaving` to show the differences between two weaving pattern files.
 
