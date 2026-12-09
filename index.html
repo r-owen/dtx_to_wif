@@ -58,8 +58,18 @@
     <li class="toctree-l2"><a class="reference internal" href="#links">Links</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#known-limitations">Known Limitations</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#weavepoint">WeavePoint</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#fiberworks">FiberWorks</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#proweave">ProWeave</a>
+    </li>
+        </ul>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#license">License</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#acknowledgements">Acknowledgements</a>
     </li>
     </ul>
                 </li>
@@ -119,13 +129,14 @@
 <ul>
 <li>FiberWorks .dtx files</li>
 <li>TempoWeave .twa files</li>
+<li>WeavePoint .wpo files (partially: see <a href="#known-limitations">known limitations</a>)</li>
 <li>
-<p>WeavePoint .wpo files (partially: see <a href="#known-limitations">known limitations</a>)</p>
+<p>ProWeave .WRK files (partially: see <a href="#known-limitations">known limitations</a>).</p>
 </li>
 <li>
 <p>It can also read standard WIF files that have the .wif or .wifw extension.
   This is useful for differencing files or reading them into memory.
-  (.wifw is a non-standard extension that may be written by WeaveIt).</p>
+  (.wifw files may be written by WeaveIt; they are standard WIF files with a non-standard file extension).</p>
 </li>
 </ul>
 <h2 id="converting-files-to-wif">Converting Files To WIF</h2>
@@ -137,14 +148,16 @@ The path will be long on Windows.</p>
 <p><div class="highlight"><pre><span></span><code>dtx_to_wif path1 path2 ...
 twa_to_wif path1 path2 ...
 wpo_to_wif path1 path2 ...
+wrk_to_wif path1 path2 ...
 </code></pre></div>
 If the program is not found, specify the path to it, as described in <a href="installing/">installing</a>.</p>
 <p>On Windows type:</p>
-<div class="highlight"><pre><span></span><code>&lt;...path...&gt;\dtx_to_wif.exe path1 path2 ...
+<p><div class="highlight"><pre><span></span><code>&lt;...path...&gt;\dtx_to_wif.exe path1 path2 ...
 &lt;...path...&gt;\twa_to_wif.exe path1 path2 ...
 &lt;...path...&gt;\wpo_to_wif.exe path1 path2 ...
+&lt;...path...&gt;\wrk_to_wif.exe path1 path2 ...
 </code></pre></div>
-<p>where <code>&lt;...path...&gt;</code> is the path to the file, as shown when you <a href="installing/">installed</a> <code>dtx_to_wif</code>.</p>
+where <code>&lt;...path...&gt;</code> is the path to the file, as shown when you <a href="installing/">installed</a> <code>dtx_to_wif</code>.</p>
 <p>The path arguments can files or directories.
 All files in a directory are converted, as well as all subdirectories, sub-sub-directories, etc.</p>
 <p>Each new WIF file is written to the same directory as the original file with the same file name but a ".wif" extension.
@@ -153,14 +166,20 @@ To overwrite existing files, run the command with option <code>--overwrite</code
 <p>If you run the command with option <code>-h</code> you will see all available options.</p>
 <h2 id="differencing-files">Differencing Files</h2>
 <p>The command line program diff_weaving will compare two weaving files and print any differences in threading, picks, or thread color:</p>
-<div class="highlight"><pre><span></span><code>diff_weaving file1 file2
+<p><div class="highlight"><pre><span></span><code>diff_weaving file1 file2
 </code></pre></div>
-<p>If necessary, prefix this with the path to diff_weaving, as described in #converting-files-to-wif.</p>
+If the program is not found, specify the path to it, as described in <a href="installing/">installing</a>.</p>
+<p>On Windows type:</p>
+<p><div class="highlight"><pre><span></span><code>&lt;...path...&gt;\diff_weaving.exe path1 path2 ...
+</code></pre></div>
+where <code>&lt;...path...&gt;</code> is the path to the file, as shown when you <a href="installing/">installed</a> <code>dtx_to_wif</code>.</p>
 <p>This utility focuses on the pattern created, rather than the details of how the pattern is specified.
 Thus, for example, a pattern specified by a liftplan may compare equal to a pattern specified by treadling.</p>
 <p>The program also ignores notes, pattern name, thread thickness, thread separation, and program-specific data (private sections). The reason it ignores thread thickness and separation is because those are difficult to compare in away that reliably produces the expected results: they are floating point values that are quantized differently by different weaving programs.</p>
 <h2 id="reading-files-into-memory">Reading Files Into Memory</h2>
-<p>dtx_to_wif can read <a href="#supported-formats">supported</a> weaving pattern files into memory using functions:</p>
+<p>dtx_to_wif can read <a href="#supported-formats">supported</a> weaving pattern files into memory.</p>
+<p>The following functions support all file formats except ProWeave .WRK
+(because they assume the input file contains one pattern):</p>
 <ul>
 <li><a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_file" title="dtx_to_wif.read_pattern_file">dtx_to_wif.read_pattern_file</a> to read a file.</li>
 <li><a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_data" title="dtx_to_wif.read_pattern_data">dtx_to_wif.read_pattern_data</a> to read the data as a string.</li>
@@ -168,6 +187,9 @@ Thus, for example, a pattern specified by a liftplan may compare equal to a patt
 <p>The data is read into an instance of <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">dtx_to_wif.PatternData</a>.
 This is used by <a href="https://r-owen.github.io/base_loom_server">base_loom_server</a> dobby loom control software.
 It could also be used by pattern visualization software and weaving design software.</p>
+<p>To read a .WRK file (which may contain more than one pattern) into memory,
+call <a href="api/dtx_to_wif/#dtx_to_wif.read_wrk" title="dtx_to_wif.read_wrk">dtx_to_wif.read_wrk</a>.
+This returns a list of <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">dtx_to_wif.PatternData</a>.</p>
 <p>To write <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">dtx_to_wif.PatternData</a> to a WIF file, call <a href="api/dtx_to_wif/#dtx_to_wif.write_wif" title="dtx_to_wif.write_wif">dtx_to_wif.write_wif</a>.</p>
 <h2 id="terminal-applications">Terminal Applications</h2>
 <p>The standard terminal applications are <code>Terminal</code> for macOS, and <code>cmd.exe</code> for Windows. Other terminal applications are available, but the standard ones are fine.</p>
@@ -179,19 +201,39 @@ It could also be used by pattern visualization software and weaving design softw
 <li><a href="https://github.com/r-owen/dtx_to_wif/issues">Issue Tracker</a></li>
 </ul>
 <h2 id="known-limitations">Known Limitations</h2>
+<h3 id="weavepoint">WeavePoint</h3>
 <p>The WeavePoint .wpo reader cannot read notes, thread thickness, nor thread separation.
 Due to this limitation I consider <code>wpo_to_wif</code> only marginally useful.
 However, the WeavePoint support is sufficient to allow <a href="https://pypi.org/project/base-loom-server/">base_loom_server</a> to work with WeavePoint files.</p>
-<p>Known differences from the WIF files that FiberWorks writes:</p>
+<h3 id="fiberworks">FiberWorks</h3>
+<p>There are a few minor differences from the WIF files that FiberWorks writes:</p>
 <ul>
 <li>The date the dtx file was created is not written to the WIF file, since WIF has no standard location for this information.
   FiberWorks saves it as a comment in the [TEXT] section ("; Creation ...").</li>
 <li>The default colors and separations for warp and weft may not match.
   This is just an internal detail, as the resulting pattern is the same.
-  (I have not figured out the algorithm FiberWorks uses to choose default colors and separations.)</li>
+  I have not figured out the algorithm FiberWorks uses to choose default colors and separations.</li>
 </ul>
+<h3 id="proweave">ProWeave</h3>
+<p>The ProWeave .WRK support is less well tested than the others;
+the file format specification was provided "as is" and is a bit vague in places.
+Fortunately Anni Brown provided a useful set of test files, which helped me
+resolve some of the ambiguity and gives me reasonable confidence in the reader.</p>
+<p>This code does not attempt to read fiber thickness or spacing, nor the sinking shed flag,
+as the .WRK file format does not appear to support those.</p>
+<p>The .WRK file format is unique among supported formats in that it can store multiple patterns.
+As such, it is not supported by the generic functions <a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_file" title="dtx_to_wif.read_pattern_file">dtx_to_wif.read_pattern_file</a> and <a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_data" title="dtx_to_wif.read_pattern_data">dtx_to_wif.read_pattern_data</a>.
+To read .WRK files into memory, call <a href="api/dtx_to_wif/#dtx_to_wif.read_wrk" title="dtx_to_wif.read_wrk">dtx_to_wif.read_wrk</a>.</p>
 <h2 id="license">License</h2>
 <p>This software is licensed under the MIT license. See <a href="https://github.com/r-owen/dtx_to_wif/blob/main/license.txt">license.txt</a> for details.</p>
+<h2 id="acknowledgements">Acknowledgements</h2>
+<ul>
+<li>FiberWorks for providing the .dtx file specification.</li>
+<li>TempoWeave for providing the .twa file specification, and making it public.</li>
+<li>WeavePoint for providing the essential parts of the .wpo file specification.</li>
+<li>ProWeave for providing the .WRK file specification.</li>
+<li>Anni Brown for providing ProWeave .WRK test files and .wif equivalents.</li>
+</ul>
               
             </div>
           </div><footer>
@@ -241,5 +283,5 @@ However, the WeavePoint support is sufficient to allow <a href="https://pypi.org
 
 <!--
 MkDocs version : 1.6.1
-Build Date UTC : 2026-10-24 03:26:16.879589+00:00
+Build Date UTC : 2026-12-09 00:31:28.289239+00:00
 -->
