@@ -96,7 +96,7 @@ This is used by [base_loom_server](https://r-owen.github.io/base_loom_server) do
 It could also be used by pattern visualization software and weaving design software.
 
 To read a .WRK file (which may contain more than one pattern) into memory,
-call [dtx_to_wif.read_wrk_file][dtx_to_wif.read_wrk_file].
+call [dtx_to_wif.read_wrk][dtx_to_wif.read_wrk].
 This returns a list of [dtx_to_wif.PatternData][dtx_to_wif.PatternData].
 
 To write [dtx_to_wif.PatternData][dtx_to_wif.PatternData] to a WIF file, call [dtx_to_wif.write_wif][dtx_to_wif.write_wif].
