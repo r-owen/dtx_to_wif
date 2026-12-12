@@ -91,7 +91,7 @@ class TestWpoToWif(unittest.TestCase):
             actual_data = read_wif(file1)
         expected_path = DATA_DIR / EXPECTED_SUBDIR / wif_path.name
         with expected_path.open("r") as file2:
-            expected_data = read_wif(file2)
+            expected_data = read_wif(file2)  # type: ignore
 
         assert actual_data.name == wif_path.with_suffix(".wpo").name
         assert actual_data.source_program == "WeavePoint"
