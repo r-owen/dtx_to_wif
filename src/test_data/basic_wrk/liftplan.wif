@@ -12,11 +12,11 @@ COLOR PALETTE=yes
 WEAVING=yes
 WARP=yes
 WEFT=yes
-TIEUP=yes
+TIEUP=no
 COLOR TABLE=yes
 THREADING=yes
 WARP COLORS=yes
-TREADLING=yes
+TREADLING=no
 LIFTPLAN=yes
 WEFT COLORS=yes
 
@@ -52,13 +52,6 @@ ColorMix=no
 Units=Decipoints
 Spacing=80
 Thickness=80
-
-[TIEUP]
-
-1=1
-2=2
-3=3
-4=4
 
 [COLOR TABLE]
 
@@ -262,29 +255,6 @@ Thickness=80
 32=16
 
 [LIFTPLAN]
-
-1=1,2
-2=1,4
-3=2,3
-4=3,4
-5=2,4
-6=1,2
-7=2,4
-8=3,4
-9=2,3
-10=1,4
-11=1,2
-12=2,3
-13=2,4
-14=1,3
-15=1,4
-16=1,3
-17=1,2
-18=1,3
-19=3,4
-20=2,3
-
-[TREADLING]
 
 1=1,2
 2=1,4

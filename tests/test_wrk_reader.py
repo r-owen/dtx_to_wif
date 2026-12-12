@@ -1,10 +1,13 @@
 import importlib.resources
+import re
 import unittest
 
 from dtx_to_wif import diff_patterns, read_wif, read_wrk
 
-datadir = importlib.resources.files("dtx_to_wif") / "../test_data"
-basic_wrk_dir = datadir / "basic_wrk"
+DATA_DIR = importlib.resources.files("dtx_to_wif") / "../test_data"
+BASIC_WRK_DIR = DATA_DIR / "basic_wrk"
+
+MULTI_PATTERN_RE = re.compile(r".* (\d)x$")
 
 
 class TestWRKReader(unittest.TestCase):
@@ -12,45 +15,43 @@ class TestWRKReader(unittest.TestCase):
         """Test read_wrk by parsing WRK files and comparing
         the results to WIF files that ProWeave exported.
         """
-        files_found = 0
-        for wrk_path in basic_wrk_dir.rglob("*.WRK"):  # type: ignore
+        num_wrk_files_found = 0
+        for wrk_path in BASIC_WRK_DIR.rglob("*.WRK"):  # type: ignore
             print(f"testing {wrk_path.name!r}")
-            files_found += 1
+            num_wrk_files_found += 1
             with self.subTest(file=wrk_path.stem):
                 with wrk_path.open("rb") as f:
                     patterns = read_wrk(f, filename=wrk_path.stem)
-                assert len(patterns) == 1
-                parsed_wrk = patterns[0]
-                expected_wif_path = wrk_path.with_suffix(".wif")
-                with expected_wif_path.open("r") as ef:
-                    expected_pattern = read_wif(f=ef, filename=wrk_path.stem)
-                differences = diff_patterns(parsed_wrk, expected_pattern)
-                assert differences == []
 
-                # At this point we know that the pattern files define
-                # the same cloth. Now check for exact match, where practical.
-                # warp_colors and weft_colors may not match because wrk_reader
-                # excludes default colors, but ProWeave export includes them.
-                for fieldname in (
-                    "threading",
-                    "tieup",
-                    "treadling",
-                    "liftplan",
-                    "color_table",
-                ):
-                    if "liftplan" in wrk_path.name and fieldname in {
+                match = MULTI_PATTERN_RE.match(wrk_path.stem)
+                expected_num_patterns = 1 if match is None else int(match.group(1))
+                assert len(patterns) == expected_num_patterns
+                for i, pattern in enumerate(patterns):
+                    wif_suffix = f" {i + 1}" if expected_num_patterns > 1 else ""
+                    wif_stem = wrk_path.stem + wif_suffix
+                    expected_wif_path = wrk_path.with_stem(wif_stem).with_suffix(".wif")
+                    with expected_wif_path.open("r") as ef:
+                        expected_pattern = read_wif(f=ef, filename=wrk_path.stem)
+                    differences = diff_patterns(pattern, expected_pattern)
+                    assert differences == []
+
+                    # At this point we know the pattern files define
+                    # the same cloth.
+                    # Now check for exact match, where practical.
+                    # warp_colors and weft_colors likely won't match,
+                    # because wrk_reader excludes default colors,
+                    # but ProWeave export includes them.
+                    for fieldname in (
+                        "threading",
                         "tieup",
                         "treadling",
-                    }:
-                        # ProWeave's exported WIF liftplan files include
-                        # tieup and treadling, in addition to liftplan,
-                        # but read_wrk does not.
-                        assert getattr(parsed_wrk, fieldname) == dict()
-                    else:
-                        assert getattr(parsed_wrk, fieldname) == getattr(
+                        "liftplan",
+                        "color_table",
+                    ):
+                        assert getattr(pattern, fieldname) == getattr(
                             expected_pattern, fieldname
                         )
-        assert files_found == 3
+        assert num_wrk_files_found == 4
 
 
 if __name__ == "__main__":

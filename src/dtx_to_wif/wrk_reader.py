@@ -85,17 +85,19 @@ def read_wrk(f: BinaryIO, filename: str) -> list[PatternData]:
     num_matrices = bfr.read_uint16()
     matrices = [read_design_item(bfr) for i in range(num_matrices)]
 
-    # Read the weaving patterns
+    # Read the weaving patterns. Note that ProWeave exports them
+    # in the opposite order they are found in the file.
+    # So reverse the name indices and order to match ProWeave.
     num_patterns = bfr.read_uint16()
     patterns = []
-    for i in range(num_patterns):
+    for i in reversed(range(num_patterns)):
         name = f"{basename} {i + 1}" if num_patterns > 1 else basename
         pattern = read_one_pattern(
             bfr, matrices=matrices, color_table=color_table, name=name
         )
         patterns.append(pattern)
 
-    return patterns
+    return list(reversed(patterns))  # Reverse the list to match ProWeave
 
 
 def parse_bool_matrix(matrix: Iterable[list[int]]) -> dict[int, set[int]]:
