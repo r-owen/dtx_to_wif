@@ -1,6 +1,6 @@
 # Version History
 
-## 4.8.0b1 2026-12-08
+## 4.8.0 2026-12-15
 
 * Add support for ProWeave WRK files, including command line utility `wrk_to_wif`.
 
