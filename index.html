@@ -59,11 +59,11 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#known-limitations">Known Limitations</a>
         <ul>
-    <li class="toctree-l3"><a class="reference internal" href="#weavepoint">WeavePoint</a>
-    </li>
     <li class="toctree-l3"><a class="reference internal" href="#fiberworks">FiberWorks</a>
     </li>
     <li class="toctree-l3"><a class="reference internal" href="#proweave">ProWeave</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#weavepoint">WeavePoint</a>
     </li>
         </ul>
     </li>
@@ -127,18 +127,14 @@
 <h2 id="supported-formats">Supported formats</h2>
 <p>dtx_to_wif can convert the following kinds of weaving design files to WIF 1.1 files:</p>
 <ul>
-<li>FiberWorks .dtx files</li>
-<li>TempoWeave .twa files</li>
-<li>WeavePoint .wpo files (partially: see <a href="#known-limitations">known limitations</a>)</li>
-<li>
-<p>ProWeave .WRK files (partially: see <a href="#known-limitations">known limitations</a>).</p>
-</li>
-<li>
-<p>It can also read standard WIF files that have the .wif or .wifw extension.
-  This is useful for differencing files or reading them into memory.
-  (.wifw files may be written by WeaveIt; they are standard WIF files with a non-standard file extension).</p>
-</li>
+<li>FiberWorks .dtx files.</li>
+<li>TempoWeave .twa files.</li>
+<li>WeavePoint .wpo files (partially: see <a href="#known-limitations">known limitations</a>).</li>
+<li>ProWeave .WRK files, including files containing multiple patterns. Please see <a href="#known-limitations">known limitations</a>.</li>
 </ul>
+<p>It can also read standard WIF files that have the .wif or .wifw extension.
+This is useful for <a href="#differencing-files">differencing files</a> or <a href="#reading-files-into-memory">reading them into memory</a>.
+Note: .wifw files may be written by WeaveIt; they are standard WIF files with a non-standard file extension.</p>
 <h2 id="converting-files-to-wif">Converting Files To WIF</h2>
 <p>First <a href="installing/">install</a> the software.
 Pay careful attention to where the <code>dtx_to_wif</code>, etc. executables are installed.
@@ -165,7 +161,7 @@ If a WIF file with that path already exists, the old file is left unchanged, wit
 To overwrite existing files, run the command with option <code>--overwrite</code>.</p>
 <p>If you run the command with option <code>-h</code> you will see all available options.</p>
 <h2 id="differencing-files">Differencing Files</h2>
-<p>The command line program diff_weaving will compare two weaving files and print any differences in threading, picks, or thread color:</p>
+<p>The command line program <code>diff_weaving</code> will compare two weaving files and print any differences in threading, picks, or thread color:</p>
 <p><div class="highlight"><pre><span></span><code>diff_weaving file1 file2
 </code></pre></div>
 If the program is not found, specify the path to it, as described in <a href="installing/">installing</a>.</p>
@@ -173,9 +169,9 @@ If the program is not found, specify the path to it, as described in <a href="in
 <p><div class="highlight"><pre><span></span><code>&lt;...path...&gt;\diff_weaving.exe path1 path2 ...
 </code></pre></div>
 where <code>&lt;...path...&gt;</code> is the path to the file, as shown when you <a href="installing/">installed</a> <code>dtx_to_wif</code>.</p>
-<p>This utility focuses on the pattern created, rather than the details of how the pattern is specified.
-Thus, for example, a pattern specified by a liftplan may compare equal to a pattern specified by treadling.</p>
-<p>The program also ignores notes, pattern name, thread thickness, thread separation, and program-specific data (private sections). The reason it ignores thread thickness and separation is because those are difficult to compare in away that reliably produces the expected results: they are floating point values that are quantized differently by different weaving programs.</p>
+<p>This utility focuses on the cloth created, rather than the details of how it is specified.
+Thus, for example, a liftplan pattern may compare equal to a treadled pattern.</p>
+<p>The program also ignores thread thickness, thread separation, notes, pattern name, and program-specific data (private sections). The reason it ignores thread thickness and separation is because those are difficult to compare in a way that produces the expected results: they are floating point values that are quantized differently by different weaving programs, and may be in units that cannot be directly compared.</p>
 <h2 id="reading-files-into-memory">Reading Files Into Memory</h2>
 <p>dtx_to_wif can read <a href="#supported-formats">supported</a> weaving pattern files into memory.</p>
 <p>The following functions support all file formats except ProWeave .WRK
@@ -187,9 +183,8 @@ Thus, for example, a pattern specified by a liftplan may compare equal to a patt
 <p>The data is read into an instance of <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">dtx_to_wif.PatternData</a>.
 This is used by <a href="https://r-owen.github.io/base_loom_server">base_loom_server</a> dobby loom control software.
 It could also be used by pattern visualization software and weaving design software.</p>
-<p>To read a .WRK file (which may contain more than one pattern) into memory,
-call <a href="api/dtx_to_wif/#dtx_to_wif.read_wrk" title="dtx_to_wif.read_wrk">dtx_to_wif.read_wrk</a>.
-This returns a list of <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">dtx_to_wif.PatternData</a>.</p>
+<p>To read a .WRK file into memory, call <a href="api/dtx_to_wif/#dtx_to_wif.read_wrk" title="dtx_to_wif.read_wrk">dtx_to_wif.read_wrk</a>.
+This returns a list of 0 or more <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">dtx_to_wif.PatternData</a>.</p>
 <p>To write <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">dtx_to_wif.PatternData</a> to a WIF file, call <a href="api/dtx_to_wif/#dtx_to_wif.write_wif" title="dtx_to_wif.write_wif">dtx_to_wif.write_wif</a>.</p>
 <h2 id="terminal-applications">Terminal Applications</h2>
 <p>The standard terminal applications are <code>Terminal</code> for macOS, and <code>cmd.exe</code> for Windows. Other terminal applications are available, but the standard ones are fine.</p>
@@ -201,10 +196,6 @@ This returns a list of <a href="api/dtx_to_wif/#dtx_to_wif.PatternData" title="d
 <li><a href="https://github.com/r-owen/dtx_to_wif/issues">Issue Tracker</a></li>
 </ul>
 <h2 id="known-limitations">Known Limitations</h2>
-<h3 id="weavepoint">WeavePoint</h3>
-<p>The WeavePoint .wpo reader cannot read notes, thread thickness, nor thread separation.
-Due to this limitation I consider <code>wpo_to_wif</code> only marginally useful.
-However, the WeavePoint support is sufficient to allow <a href="https://pypi.org/project/base-loom-server/">base_loom_server</a> to work with WeavePoint files.</p>
 <h3 id="fiberworks">FiberWorks</h3>
 <p>There are a few minor differences from the WIF files that FiberWorks writes:</p>
 <ul>
@@ -215,15 +206,33 @@ However, the WeavePoint support is sufficient to allow <a href="https://pypi.org
   I have not figured out the algorithm FiberWorks uses to choose default colors and separations.</li>
 </ul>
 <h3 id="proweave">ProWeave</h3>
-<p>The ProWeave .WRK support is less well tested than the others;
-the file format specification was provided "as is" and is a bit vague in places.
-Fortunately Anni Brown provided a useful set of test files, which helped me
-resolve some of the ambiguity and gives me reasonable confidence in the reader.</p>
-<p>This code does not attempt to read fiber thickness or spacing, nor the sinking shed flag,
-as the .WRK file format does not appear to support those.</p>
-<p>The .WRK file format is unique among supported formats in that it can store multiple patterns.
-As such, it is not supported by the generic functions <a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_file" title="dtx_to_wif.read_pattern_file">dtx_to_wif.read_pattern_file</a> and <a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_data" title="dtx_to_wif.read_pattern_data">dtx_to_wif.read_pattern_data</a>.
-To read .WRK files into memory, call <a href="api/dtx_to_wif/#dtx_to_wif.read_wrk" title="dtx_to_wif.read_wrk">dtx_to_wif.read_wrk</a>.</p>
+<p>ProWeave's .WRK file format is unique among supported formats in that it can store multiple patterns. This has several consequences:</p>
+<ul>
+<li>
+<p>If a ProWeave .WRK file contains more than one pattern, <code>wrk_to_wif</code> writes a separate WIF file for each pattern and appends " 1", " 2", etc. to the WIF file name.
+  Nothing is appended to the WIF file name if a .WRK file only contains a single pattern.</p>
+</li>
+<li>
+<p>ProWeave .WRK files are not supported by command-line utility <a href="#differencing-files">diff_weaving</a>.
+    Convert them to WIF files to compare them to other patterns.</p>
+</li>
+<li>
+<p>ProWeave .WRK files are not supported by generic functions <a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_file" title="dtx_to_wif.read_pattern_file">dtx_to_wif.read_pattern_file</a> and <a href="api/dtx_to_wif/#dtx_to_wif.read_pattern_data" title="dtx_to_wif.read_pattern_data">dtx_to_wif.read_pattern_data</a>,
+  because those functions only return a single pattern.
+    To read a ProWeave .WRK file into memory, call <a href="api/dtx_to_wif/#dtx_to_wif.read_wrk" title="dtx_to_wif.read_wrk">dtx_to_wif.read_wrk</a>, which returns a list of 0 or more patterns.</p>
+</li>
+</ul>
+<p>A pattern is read as a liftplan if, and only if, its tieup looks like a liftplan: treadle N tied only to shaft N for all treadles.
+I ignore the liftplan flag in the .WRK file because it was not reliably set in the sample files I received.</p>
+<p>The .WRK file format does not support fiber thickness, fiber spacing, nor the sinking shed flag.</p>
+<p>The ProWeave .WRK support is less well tested than the others.
+The file format specification was provided "as is" and is a bit vague in places.
+Many thanks to Anni Brown for providing helpful test files that cleared up the issues.</p>
+<h3 id="weavepoint">WeavePoint</h3>
+<p>The WeavePoint .wpo reader cannot read notes, thread thickness, nor thread separation,
+because those parts of the file specification were not provided.</p>
+<p>Due to this limitation I consider <code>wpo_to_wif</code> only marginally useful.
+However, the WeavePoint support is sufficient to allow <a href="https://pypi.org/project/base-loom-server/">base_loom_server</a> to work with WeavePoint files.</p>
 <h2 id="license">License</h2>
 <p>This software is licensed under the MIT license. See <a href="https://github.com/r-owen/dtx_to_wif/blob/main/license.txt">license.txt</a> for details.</p>
 <h2 id="acknowledgements">Acknowledgements</h2>
@@ -232,7 +241,7 @@ To read .WRK files into memory, call <a href="api/dtx_to_wif/#dtx_to_wif.read_wr
 <li>TempoWeave for providing the .twa file specification, and making it public.</li>
 <li>WeavePoint for providing the essential parts of the .wpo file specification.</li>
 <li>ProWeave for providing the .WRK file specification.</li>
-<li>Anni Brown for providing ProWeave .WRK test files and .wif equivalents.</li>
+<li>Anni Brown for providing ProWeave .WRK test files and WIF equivalents.</li>
 </ul>
               
             </div>
@@ -283,5 +292,5 @@ To read .WRK files into memory, call <a href="api/dtx_to_wif/#dtx_to_wif.read_wr
 
 <!--
 MkDocs version : 1.6.1
-Build Date UTC : 2026-12-09 00:31:28.289239+00:00
+Build Date UTC : 2026-12-15 23:43:38.402342+00:00
 -->
