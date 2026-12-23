@@ -2,12 +2,12 @@
 Version=1.1
 Date=April 20, 1997
 Developers=wif@mhsoft.com
-Source Program=Fiberworks PCW
-Source Version=4.2
+; Default weft color is too small.
+; weft colors is absent, so 1 is used
 
 [CONTENTS]
+NOTES=true
 COLOR PALETTE=true
-TEXT=true
 WEAVING=true
 WARP=true
 WEFT=true
@@ -23,20 +23,15 @@ WEFT SPACING=true
 WARP THICKNESS=false
 WEFT THICKNESS=false
 
-[TEXT]
-Title=many color single treadles.dtx
+[NOTES]
+; Default weft color is too small, weft colors is absent,
+; and the color table has only one entry, so use 1:
+1=1
 
 [WARP COLORS]
-2=2
-3=3
-4=4
-
-[WEFT COLORS]
-2=6
-3=7
-4=8
-5=9
-6=10
+2=1
+3=1
+4=1
 
 [WARP SPACING]
 2=0.159
@@ -79,28 +74,19 @@ Shafts=10
 
 [WARP]
 Threads=12
-Color=11
+Color=4
 Spacing=0.212
 Units=centimeters
 
 [WEFT]
 Threads=13
-Color=5
+Color=0  ; Too small
 Spacing=0.212
 Units=centimeters
 
 [COLOR TABLE]
 1=255,255,255
-2=255,0,0
-3=0,255,0
-4=0,0,255
-5=170,170,170
-6=0,0,0
-7=5,10,15
-8=20,25,30
-9=35,40,45
-10=50,55,60
 
 [COLOR PALETTE]
 Range=0,255
-Entries=10
+Entries=1

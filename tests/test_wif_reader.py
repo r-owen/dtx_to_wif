@@ -1,11 +1,12 @@
 import importlib.resources
+import io
 import pathlib
 import shutil
 import tempfile
 import unittest
 from typing import Any
 
-from dtx_to_wif import TreadlingType, read_pattern_file, read_wif
+from dtx_to_wif import TreadlingType, read_pattern_file, read_wif, write_wif
 
 datadir = importlib.resources.files("dtx_to_wif") / "../test_data"
 basic_dtx_dir = datadir / "basic_dtx"
@@ -24,7 +25,7 @@ class TestWifReader(unittest.TestCase):
     def assert_dicts_of_float_almost_equal(
         self, dict1: dict[Any, float], dict2: dict[Any, float]
     ) -> None:
-        assert set(dict1.keys()) == set(dict2.keys())
+        assert set(dict1) == set(dict2)
         for key in dict1:
             self.assertAlmostEqual(dict1[key], dict2[key])
 
@@ -33,37 +34,39 @@ class TestWifReader(unittest.TestCase):
             datadir / "basic_wif" / "treadles with defaults and private sections.wif"
         )
         with wif_path.open("r") as f:
-            parsed_wif = read_wif(f)  # type: ignore
-        assert parsed_wif.is_rising_shed
-        assert parsed_wif.liftplan == {}
-        assert parsed_wif.tieup == {1: {1}, 2: {2, 4}}
-        assert parsed_wif.treadling == {1: {1, 6}, 2: {5}, 3: {0, 2, 5}}
-        assert parsed_wif.treadling_type == TreadlingType.MultiTreadle
-        assert parsed_wif.warp_colors == {2: 4, 5: 2}
-        assert parsed_wif.weft_colors == {3: 10, 5: 7}
+            pattern = read_wif(f)  # type: ignore
+        assert pattern.is_rising_shed
+        assert pattern.liftplan == {}
+        assert pattern.tieup == {1: {1}, 2: {2, 4}}
+        assert pattern.treadling == {1: {1, 6}, 2: {5}, 3: {0, 2, 5}}
+        assert pattern.treadling_type == TreadlingType.MultiTreadle
+        assert pattern.warp_colors == {2: 4, 5: 2}
+        assert pattern.weft_colors == {3: 10, 5: 7}
+        assert pattern.warp.color == 3
+        assert pattern.weft.color == 8
         self.assert_dicts_of_float_almost_equal(
-            parsed_wif.warp_spacing, {2: 0.159, 4: 0.053}
+            pattern.warp_spacing, {2: 0.159, 4: 0.053}
         )
         self.assert_dicts_of_float_almost_equal(
-            parsed_wif.weft_spacing, {1: 0.053, 2: 0.106}
+            pattern.weft_spacing, {1: 0.053, 2: 0.106}
         )
-        assert parsed_wif.notes == {
+        assert pattern.notes == {
             1: "line 1 of notes",
             2: "notes line 2",
             3: "yet another line of notes",
         }
-        assert parsed_wif.private_sections == {
-            "PRIVATE SOMETHING": {
+        assert pattern.private_sections == {
+            "private something": {
                 "empty_something": "",
                 "something": "value of something",
                 "5": "value of key 5",
             },
-            "PRIVATE SOMETHING ELSE": {
+            "private something else": {
                 "something_else": "value of something else",
                 "25": "value of key 25",
                 "empty_something_else": "",
             },
-            "PRIVATE SOMETHING ELSE1": {
+            "private something else1": {
                 "190": "value of key 190",
                 "something_else1": "value of something else1",
                 "empty_something_else1": "",
@@ -73,11 +76,107 @@ class TestWifReader(unittest.TestCase):
     def test_default_liftplan_values(self):
         wif_path = datadir / "basic_wif" / "liftplan with defaults.wif"
         with wif_path.open("r") as f:
-            parsed_wif = read_wif(f)  # type: ignore
-        assert parsed_wif.is_rising_shed
-        assert parsed_wif.liftplan == {1: {1, 2, 4}, 4: {0, 3, 4}}
-        assert parsed_wif.notes == {}
-        assert parsed_wif.private_sections == {}
+            pattern = read_wif(f)  # type: ignore
+        assert pattern.is_rising_shed
+        assert pattern.liftplan == {1: {1, 2, 4}, 4: {0, 3, 4}}
+        assert pattern.notes == {}
+        assert pattern.private_sections == {}
+
+    def test_inline_comments(self):
+        """Test inline comments.
+
+        ";" after a number or boolean starts a comment,
+        but ";" after a string is literal text.
+        "#" is treated the same as ";".
+        Private sections are preserved.
+        """
+        wif_text = """[WIF]
+; a comment line
+# another comment line
+Version=1.1
+Source Program=Weave ; Wave
+Source Version=1;2
+
+[TEXT]
+Title=towel ; draft 2
+
+[WEAVING]
+Rising Shed=false ; sinking
+Shafts=4 ; four shafts
+Treadles # blank
+
+[WARP]
+Threads=2\t; two
+Color=1;white
+Units=inches ; literal
+
+[WEFT]
+Threads=2#two
+Color= # blank
+
+[THREADING]
+1=1 ; first
+2=2 # second
+
+[LIFTPLAN]
+1=1,2 ; first
+2=2
+
+[COLOR TABLE]
+1=255,255,255 ; white
+2=0,0,0;black
+
+[WEFT COLORS]
+1=2 ; black
+2=2
+
+[NOTES]
+1=wool ; 8/2 cotton
+2=no space; here
+3=color #5
+
+[PRIVATE STUFF]
+key=a ; b
+number=5 ; five
+hash=5 # five
+no_equals
+empty=
+"""
+        with self.assertWarns(UserWarning):  # weft color is blank
+            pattern = read_wif(io.StringIO(wif_text))
+        assert pattern.name == "towel ; draft 2"
+        assert pattern.source_program == "Weave ; Wave"
+        assert pattern.source_version == "1;2"
+        assert not pattern.is_rising_shed
+        assert pattern.num_shafts == 4
+        assert pattern.warp.threads == 2
+        assert pattern.warp.color == 1
+        assert pattern.warp.units == "inches ; literal"
+        assert pattern.weft.threads == 2
+        assert pattern.weft.color == 2
+        assert pattern.threading == {1: {1}, 2: {2}}
+        assert pattern.liftplan == {1: {1, 2}, 2: {2}}
+        assert pattern.color_table == {1: (255, 255, 255), 2: (0, 0, 0)}
+        assert pattern.notes == {
+            1: "wool ; 8/2 cotton",
+            2: "no space; here",
+            3: "color #5",
+        }
+        assert pattern.private_sections == {
+            "private stuff": {
+                "key": "a ; b",
+                "number": "5 ; five",
+                "hash": "5 # five",
+                "no_equals": "",
+                "empty": "",
+            }
+        }
+
+        # Check that private sections survive being written and read
+        outf = io.StringIO()
+        write_wif(outf, pattern)
+        outf.seek(0)
+        assert read_wif(outf).private_sections == pattern.private_sections
 
     def test_read_wifw(self):
         """Check that wifw is handled just like wif."""
@@ -99,21 +198,61 @@ class TestWifReader(unittest.TestCase):
             with self.subTest(file=wif_path.name):
                 with wif_path.open("r") as f:
                     with self.assertWarns(UserWarning):
-                        parsed_wif = read_wif(f)
+                        pattern = read_wif(f)
                     if "weft color" in wif_path.stem:
-                        assert parsed_wif.warp.color == 4
-                        assert parsed_wif.weft.color == 5
+                        if "present" in wif_path.stem:
+                            expected_value = None
+                        else:
+                            expected_value = int(pattern.notes[1])
+                        assert pattern.weft.color == expected_value
                     elif "warp color" in wif_path.stem:
-                        assert parsed_wif.warp.color == 1
-                        assert parsed_wif.weft.color == 10
+                        if "present" in wif_path.stem:
+                            expected_value = None
+                        else:
+                            expected_value = int(pattern.notes[1])
+                        assert pattern.warp.color == expected_value
                     elif "warp spacing" in wif_path.stem:
-                        assert not parsed_wif.warp_spacing
+                        assert not pattern.warp_spacing
                     elif "weft spacing" in wif_path.stem:
-                        assert not parsed_wif.weft_spacing
+                        assert not pattern.weft_spacing
                     elif "warp thickness" in wif_path.stem:
-                        assert not parsed_wif.warp_thickness
+                        assert not pattern.warp_thickness
                     elif "weft thickness" in wif_path.stem:
-                        assert not parsed_wif.weft_thickness
+                        assert not pattern.weft_thickness
+
+    def test_indented_lines(self):
+        """Indentation is ignored."""
+        num_files = 0
+        for wif_path in basic_wif_dir.rglob("*.wif"):  # type: ignore
+            num_files += 1
+            with self.subTest(file=wif_path.name):
+                wif_text = wif_path.read_text()
+                expected = read_wif(io.StringIO(wif_text))
+                for indent in ("  ", "\t"):
+                    # Vary the indentation, because ConfigParser only has
+                    # trouble with lines indented more than the previous line.
+                    indented_text = "".join(
+                        indent * (i % 3) + line
+                        for i, line in enumerate(wif_text.splitlines(keepends=True))
+                    )
+                    assert read_wif(io.StringIO(indented_text)) == expected
+        assert num_files > 0
+
+    def test_write_multiline_notes(self):
+        wif_path = datadir / "basic_wif" / "liftplan with defaults.wif"
+        with wif_path.open("r") as f:
+            pattern = read_wif(f)
+        for notes, expected_notes in (
+            ({1: "a", 2: "", 4: "b"}, {1: "a", 2: "", 4: "b"}),
+            ({1: "a\nb\r\nc", 2: "d"}, {1: "a", 2: "b", 3: "c", 4: "d"}),
+            ({3: "z", 1: "a\n\nb\n"}, {1: "a", 2: "", 3: "b", 4: "", 6: "z"}),
+        ):
+            with self.subTest(notes=notes):
+                pattern.notes = notes
+                outf = io.StringIO()
+                write_wif(outf, pattern)
+                outf.seek(0)
+                assert read_wif(outf).notes == expected_notes
 
 
 if __name__ == "__main__":

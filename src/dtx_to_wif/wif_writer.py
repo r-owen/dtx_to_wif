@@ -1,5 +1,6 @@
 __all__ = ["write_wif"]
 
+import re
 from typing import Any, TextIO
 
 from .pattern_data import PatternData
@@ -109,14 +110,7 @@ Shafts={data.num_shafts}
         f.write(f"\n[{name.upper()}]\n")
         f.write(f"Threads={ww_data.threads}\n")
         if ww_data.color is not None:
-            # color can have 1 or 4 values
-            # the first is always the color index
-            # the remaining are the three color_rgb values, if present
-            color_values = [ww_data.color]
-            if ww_data.color_rgb is not None:
-                color_values.append(ww_data.color_rgb)
-            valuestr = ",".join(str(value) for value in color_values)
-            f.write(f"Color={valuestr}\n")
+            f.write(f"Color={ww_data.color}\n")
         if ww_data.spacing is not None:
             f.write(f"Spacing={ww_data.spacing:0.3f}\n")
         if ww_data.thickness is not None:
@@ -125,6 +119,14 @@ Shafts={data.num_shafts}
             f.write(f"Units={ww_data.units}\n")
 
     if data.color_table:
+        if data.color_range is None:
+            raise RuntimeError(
+                "Invalid data; color_table specified but not color_range"
+            )
+        if len(data.color_range) != 2:
+            raise RuntimeError(f"Invalid {data.color_range=}; must have 2 values")
+        min_rgb_value, max_rgb_value = data.color_range
+
         f.write("\n[COLOR TABLE]\n")
         for color_index, rgbcolors in data.color_table.items():
             if len(rgbcolors) != 3:
@@ -132,8 +134,10 @@ Shafts={data.num_shafts}
                     f"Cannot parse COLOR TABLE item {color_index}={rgbcolors}; "
                     "the color is not 3 comma-separated integers"
                 )
-            if min(rgbcolors) < 0 or max(rgbcolors) > 255:
-                raise RuntimeError("One or more color values out of range 0-255")
+            if min(rgbcolors) < min_rgb_value or max(rgbcolors) > max_rgb_value:
+                raise RuntimeError(
+                    f"One or more color table rgb values out of range {min_rgb_value}-{max_rgb_value}"
+                )
             color_str = ",".join(str(color) for color in rgbcolors)
             f.write(f"{color_index}={color_str}\n")
 
@@ -148,8 +152,14 @@ Entries={len(data.color_table)}
 
     if data.notes:
         f.write("\n[NOTES]\n")
-        for line_num, note in data.notes.items():
-            f.write(f"{line_num}={note}\n")
+        # A WIF value cannot contain a line break, so write each line
+        # of a multi-line note separately, and shift the notes that follow.
+        offset = 0
+        for line_num, note in sorted(data.notes.items()):
+            note_lines = re.split(r"\r\n|\r|\n", note)
+            for i, note_line in enumerate(note_lines):
+                f.write(f"{line_num + offset + i}={note_line}\n")
+            offset += len(note_lines) - 1
 
     for section_name, section_data in data.private_sections.items():
         f.write(f"\n[{section_name}]\n")

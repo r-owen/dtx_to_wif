@@ -1,7 +1,14 @@
 import copy
+import itertools
 import unittest
 
-from dtx_to_wif import PatternData, WarpWeftData, diff_patterns, make_liftplan
+from dtx_to_wif import (  # isort:skip
+    PatternData,
+    TreadlingType,
+    WarpWeftData,
+    diff_patterns,
+    make_liftplan,
+)
 
 # Use deep copies of this pattern in the tests.
 # Deep copies allow the test to modify one pattern
@@ -27,7 +34,6 @@ _Pattern = PatternData(
     warp=WarpWeftData(
         threads=5,
         color=3,
-        color_rgb=None,
         spacing=0.212,
         thickness=0.103,
         units="Centimeters",
@@ -35,7 +41,6 @@ _Pattern = PatternData(
     weft=WarpWeftData(
         threads=6,
         color=8,
-        color_rgb=None,
         spacing=0.036,
         thickness=0.051,
         units="Inches",
@@ -50,15 +55,30 @@ _Pattern = PatternData(
 )
 
 
-def get_pattern() -> PatternData:
-    return copy.deepcopy(_Pattern)
+def get_pattern(
+    *, is_liftplan: bool = False, is_rising_shed: bool = True
+) -> PatternData:
+    pattern = copy.deepcopy(_Pattern)
+    pattern.is_rising_shed = is_rising_shed
+    if is_liftplan:
+        pattern.liftplan = make_liftplan(pattern)
+        pattern.tieup = {}
+        pattern.treadling = {}
+        pattern.treadling_type = TreadlingType.Liftplan
+    return pattern
 
 
 class TestDiffPatterns(unittest.TestCase):
     def test_identity(self):
-        pattern1 = get_pattern()
-        pattern2 = get_pattern()
-        assert diff_patterns(pattern1, pattern2) == []
+        for is_liftplan, is_rising_shed in itertools.product(
+            (False, True), (False, True)
+        ):
+            pattern1 = get_pattern(
+                is_liftplan=is_liftplan, is_rising_shed=is_rising_shed
+            )
+            pattern1.is_rising_shed = is_rising_shed
+            pattern2 = copy.deepcopy(pattern1)
+            assert diff_patterns(pattern1, pattern2) == []
 
     def test_color(self):
         # Delete non-default colors
@@ -67,7 +87,7 @@ class TestDiffPatterns(unittest.TestCase):
             pattern2 = get_pattern()
             color_dict1 = getattr(pattern1, f"{warp_weft}_colors")
             num_non_default_colors1 = len(color_dict1)
-            non_default_color_threads = set(color_dict1.keys())
+            non_default_color_threads = set(color_dict1)
             while non_default_color_threads:
                 thread = non_default_color_threads.pop()
                 del color_dict1[thread]
@@ -91,40 +111,39 @@ class TestDiffPatterns(unittest.TestCase):
                 assert len(diff_patterns(pattern2, pattern1)) == expected_len
 
     def test_liftplan(self):
-        pattern1 = get_pattern()
-        pattern2 = get_pattern()
-        pattern1.liftplan = make_liftplan(pattern1)
-        pattern2.liftplan = make_liftplan(pattern2)
+        for is_rising_shed in (False, True):
+            pattern1 = get_pattern(is_liftplan=True, is_rising_shed=is_rising_shed)
+            pattern2 = get_pattern(is_liftplan=True, is_rising_shed=is_rising_shed)
 
-        assert diff_patterns(pattern1, pattern2) == []
+            assert diff_patterns(pattern1, pattern2) == []
 
-        # Test deletion of picks
-        num_picks2 = len(pattern2.liftplan)
-        picks1 = set(pattern1.liftplan.keys())
-        while picks1:
-            pick = picks1.pop()
-            del pattern1.liftplan[pick]
-            if picks1:
-                # The liftplan still exists.
-                # +1 because the number of picks differs.
-                expected_len = 1 + num_picks2 - len(picks1)
-            else:
-                # The liftplan is empty, so threading is used,
-                # and the threading matches the liftplan.
-                expected_len = 0
-            assert len(diff_patterns(pattern1, pattern2)) == expected_len
-            assert len(diff_patterns(pattern2, pattern1)) == expected_len
-        assert pattern1.liftplan == {}
+            # Test deletion of picks
+            num_picks2 = len(pattern2.liftplan)
+            picks1 = set(pattern1.liftplan)
+            while picks1:
+                pick = picks1.pop()
+                del pattern1.liftplan[pick]
+                expected_len = num_picks2 - len(picks1)
+                if not picks1:
+                    # When the last pick is deleted the pick#s differ,
+                    # which adds a message.
+                    expected_len += 1
+                assert len(diff_patterns(pattern1, pattern2)) == expected_len
+                assert len(diff_patterns(pattern2, pattern1)) == expected_len
+            assert pattern1.liftplan == {}
 
-        # Test modification of picks
-        for i, shaft_set in enumerate(pattern1.liftplan.values()):
-            if 1 not in shaft_set:
-                shaft_set |= {1}
-            else:
-                shaft_set.pop()
-            expected_len = i + 1
-            assert len(diff_patterns(pattern1, pattern2)) == expected_len
-            assert len(diff_patterns(pattern2, pattern1)) == expected_len
+            # Test modification of picks
+            pattern1 = get_pattern(is_liftplan=True, is_rising_shed=is_rising_shed)
+            pattern2 = get_pattern(is_liftplan=True, is_rising_shed=is_rising_shed)
+
+            for i, shaft_set in enumerate(pattern1.liftplan.values()):
+                if 1 not in shaft_set:
+                    shaft_set |= {1}
+                else:
+                    shaft_set.pop()
+                expected_len = i + 1
+                assert len(diff_patterns(pattern1, pattern2)) == expected_len
+                assert len(diff_patterns(pattern2, pattern1)) == expected_len
 
     def test_liftplan_vs_treadling(self):
         pattern1 = get_pattern()
@@ -134,23 +153,21 @@ class TestDiffPatterns(unittest.TestCase):
         # Test that liftplan matches treadling
         assert diff_patterns(pattern1, pattern2) == []
 
-        # Test that liftplan is higher priority than tieup or treadling
-        pattern2.tieup = {1: {1}}
-        assert diff_patterns(pattern1, pattern2) == []
-
-        pattern2.tieup = pattern1.tieup
-        pattern2.treadling = {1: {1}}
-        assert diff_patterns(pattern1, pattern2) == []
-
-        pattern2.tieup = {}
-        pattern2.treadling = {}
-        assert diff_patterns(pattern1, pattern2) == []
-
-        del pattern2.liftplan[1]
-        assert len(diff_patterns(pattern1, pattern2)) == 2
-
-        del pattern2.liftplan[3]
-        assert len(diff_patterns(pattern1, pattern2)) == 3
+        # Test that liftplan is lower priority than tieup & treadling
+        # by deleting picks from the treadling.
+        num_picks2 = len(pattern2.liftplan)
+        picks2 = set(pattern2.liftplan)
+        while picks2:
+            pick = picks2.pop()
+            del pattern1.treadling[pick]
+            expected_len = num_picks2 - len(picks2)
+            if not picks2:
+                # When the last pick is deleted the pick#s differ,
+                # which adds a message.
+                expected_len += 1
+            assert len(diff_patterns(pattern1, pattern2)) == expected_len
+            assert len(diff_patterns(pattern2, pattern1)) == expected_len
+        assert pattern1.liftplan == {}
 
     def test_threading(self):
         pattern1 = get_pattern()
@@ -158,11 +175,11 @@ class TestDiffPatterns(unittest.TestCase):
         num_picks2 = len(pattern2.threading)
 
         # Test deleting ends
-        picks1 = set(pattern1.threading.keys())
+        picks1 = set(pattern1.threading)
         while picks1:
             pick = picks1.pop()
             del pattern1.threading[pick]
-            # +1 because the number if ends differs.
+            # +1 because the number of ends differs.
             expected_len = 1 + num_picks2 - len(picks1)
             assert len(diff_patterns(pattern1, pattern2)) == expected_len
             assert len(diff_patterns(pattern2, pattern1)) == expected_len
@@ -187,12 +204,14 @@ class TestDiffPatterns(unittest.TestCase):
 
         # Test deleting picks.
         num_threads2 = len(pattern2.treadling)
-        threads1 = set(pattern1.treadling.keys())
+        threads1 = set(pattern1.treadling)
         while threads1:
             thread = threads1.pop()
             del pattern1.treadling[thread]
-            # +1 because the number if picks differs.
-            expected_len = 1 + num_threads2 - len(threads1)
+            expected_len = num_threads2 - len(threads1)
+            if not threads1:
+                # With the last treadle deleted the # of picks changes
+                expected_len += 1
             assert len(diff_patterns(pattern1, pattern2)) == expected_len
             assert len(diff_patterns(pattern2, pattern1)) == expected_len
         assert pattern1.treadling == {}
@@ -219,6 +238,63 @@ class TestDiffPatterns(unittest.TestCase):
             expected_len = i + 1
             assert len(diff_patterns(pattern1, pattern2)) == expected_len
             assert len(diff_patterns(pattern2, pattern1)) == expected_len
+
+    def test_sinking_shed_tieup(self):
+        # It is a nuisance to convert a multi-treadled pattern
+        # to sinking shed. To save trouble, make the pattern single-treadled.
+        pattern1 = get_pattern(is_liftplan=False, is_rising_shed=False)
+        for treadle, shaft_set in pattern1.treadling.items():
+            pruned_shaft_set = shaft_set - {0}
+            if len(pruned_shaft_set) == 1:
+                continue
+            elif len(pruned_shaft_set) > 1:
+                # Pick an arbitrary element
+                new_shaft_set = {list(pruned_shaft_set)[0]}
+            else:
+                new_shaft_set = {treadle}
+            assert len(new_shaft_set) == 1
+            pattern1.treadling[treadle] = new_shaft_set
+        pattern2 = copy.deepcopy(pattern1)
+        pattern2.is_rising_shed = True
+        assert not pattern1.is_rising_shed
+        assert pattern2.is_rising_shed
+
+        # Change tieup of pattern1 to make sinking shed match.
+        # This only works for single treadling!
+        max_shaft_num = pattern1.get_max_shaft()
+        all_shafts = {i for i in range(1, max_shaft_num + 1)}
+        for treadle, shaft_set in pattern1.tieup.items():
+            new_shaft_set = all_shafts - shaft_set
+            pattern1.tieup[treadle] = new_shaft_set
+        assert pattern1.treadling == pattern2.treadling
+
+        assert diff_patterns(pattern1, pattern2) == []
+
+    def test_sinking_shed_liftplan(self):
+        pattern1 = get_pattern(is_liftplan=True, is_rising_shed=False)
+        pattern2 = get_pattern(is_liftplan=True, is_rising_shed=True)
+        for treadle, shaft_set in pattern1.treadling.items():
+            pruned_shaft_set = shaft_set - {0}
+            if len(pruned_shaft_set) == 1:
+                continue
+            elif len(pruned_shaft_set) > 1:
+                # Pick an arbitrary element
+                new_shaft_set = {list(pruned_shaft_set)[0]}
+            else:
+                new_shaft_set = {treadle}
+            assert len(new_shaft_set) == 1
+            pattern1.treadling[treadle] = new_shaft_set
+        assert not pattern1.is_rising_shed
+        assert pattern2.is_rising_shed
+
+        # Change liftplan of pattern1 to make sinking shed match.
+        max_shaft_num = pattern1.get_max_shaft()
+        all_shafts = {i for i in range(1, max_shaft_num + 1)}
+        for treadle, shaft_set in pattern1.liftplan.items():
+            new_shaft_set = all_shafts - shaft_set
+            pattern1.liftplan[treadle] = new_shaft_set
+
+        assert diff_patterns(pattern1, pattern2) == []
 
 
 if __name__ == "__main__":

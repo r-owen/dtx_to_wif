@@ -22,7 +22,8 @@
         python -m pip install dtx_to_wif
 
     Watch the output carefully.
-    Near the end, pip should tell you where it installed executables `dtx_to_wif` and `wpo_to_wif`.
+    Near the end, pip should tell you where it installed the executables,
+    such as `dtx_to_wif` and `twa_to_wif`.
     On Windows these will have extension ".exe", and they will probably be deeply buried.
     Record this information so you can find it later!
 
@@ -48,7 +49,7 @@
 
         python -m pip install --upgrade dtx_to_wif
 
-    You can also specify a specific version; seee pip's documentation for details.
+    You can also specify a specific version; see pip's documentation for details.
 
 ## Developer Info
 

@@ -5,7 +5,7 @@ import collections
 import pathlib
 from collections.abc import Sequence
 
-from dtx_to_wif import PatternData, make_liftplan, read_pattern_file
+from dtx_to_wif import PatternData, read_pattern_file
 from dtx_to_wif.pattern_data import WarpWeftNames
 
 
@@ -23,15 +23,16 @@ def diff_patterns(
         A list of strings describing differences.
         The list is empty if the files are the same.
 
-    Raises:
-        RuntimeError if color_range is None in pattern1 or pattern2.
-
     Notes:
         For threading, ignores shaft 0.
 
-        For picks, compares actual shafts lifted (igoring shaft 0),
+        For picks, compares actual shafts lifted (ignoring shaft 0),
         so any combination of liftplan, single treadling,
         and multiple treadling, may compare equal.
+        Likewise any combination of is_rising_shed true or false.
+        All that matters is which shafts are raised by the picks.
+
+        If treadling+tieup and liftplan are both present, uses the former.
 
         Ignores notes and private sections.
 
@@ -129,13 +130,27 @@ def compare_picks(
     Returns:
         A list of strings describing differences.
     """
-    liftplan1 = make_liftplan(pattern1)
-    liftplan2 = make_liftplan(pattern2)
-    return compare_shaft_dicts(name="picks", dict1=liftplan1, dict2=liftplan2)
+    num_picks1 = pattern1.get_num_picks()
+    num_picks2 = pattern2.get_num_picks()
+    num_picks = max(num_picks1, num_picks2)
+    msg_list = []
+    if num_picks1 != num_picks2:
+        msg_list.append(
+            f"Pattern1 has {num_picks1} picks; pattern 2 has {num_picks2} picks"
+        )
+    picks1 = {
+        pick: pattern1.get_pick(pick, get_shafts_to_raise=True)
+        for pick in range(1, num_picks + 1)
+    }
+    picks2 = {
+        pick: pattern2.get_pick(pick, get_shafts_to_raise=True)
+        for pick in range(1, num_picks + 1)
+    }
+    return msg_list + compare_shaft_dicts(name="picks", dict1=picks1, dict2=picks2)
 
 
 def compare_shaft_dicts(
-    name: str, dict1: dict[int, set[int]], dict2=[int, set[int]]
+    name: str, dict1: dict[int, set[int]], dict2: dict[int, set[int]]
 ) -> list[str]:
     """Compare two dicts of key: shaft_set.
 
@@ -164,7 +179,7 @@ def compare_shaft_dicts(
     }[name]
     if len(dict1) != len(dict2):
         diff_strs.append(f"{name} length differs: {len(dict1)} != {len(dict2)}")
-    max_key = max(*dict1.keys(), *dict2.keys())
+    max_key = max((0, *dict1, *dict2))
     for key in range(1, max_key + 1):
         diff = compare_shaft_sets(
             f"{name} {item_name}",
@@ -189,7 +204,7 @@ def compare_shaft_sets(
         shafts2: Second set of shafts to compare
 
     Returns:
-        None of the shaft sets match, else a string describing the difference.
+        None if the shaft sets match, else a string describing the difference.
     """
     shafts1 = shafts1 - {0}
     shafts2 = shafts2 - {0}
@@ -211,14 +226,17 @@ def get_num_ends_or_picks(
     """
     match warp_weft:
         case "warp":
-            return max(*pattern1.threading.keys(), *pattern2.threading.keys())
+            return max((0, *pattern1.threading, *pattern2.threading))
         case "weft":
             # max_key = max pick number from treadling or liftplan
             return max(
-                *pattern1.treadling.keys(),
-                *pattern2.treadling.keys(),
-                *pattern1.liftplan.keys(),
-                *pattern2.liftplan.keys(),
+                (
+                    0,
+                    *pattern1.treadling,
+                    *pattern2.treadling,
+                    *pattern1.liftplan,
+                    *pattern2.liftplan,
+                )
             )
     raise RuntimeError(f"Unsupported {warp_weft=}")
 

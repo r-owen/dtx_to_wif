@@ -84,7 +84,7 @@ Units=centimeters
 [WEFT]
 Threads=13
 Color=2
-# Spacing=0.212  Omit this value to trigger a warning
+; Spacing=0.212  Omit this value to trigger a warning
 Units=centimeters
 
 [COLOR TABLE]

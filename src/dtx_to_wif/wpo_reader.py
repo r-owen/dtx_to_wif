@@ -10,6 +10,8 @@ from .pattern_data import PatternData, WarpWeftData
 # The required value of the first byte for this to be a WeavePoint file
 WPO_ID = 123
 
+DEFAULT_EPI = 12  # Used if epi or ppi is specified as 0.
+
 
 class FileTypes(enum.IntEnum):
     """File types are:
@@ -33,7 +35,7 @@ class FileTypes(enum.IntEnum):
 def read_wpo(f: BinaryIO, filename: str) -> PatternData:
     """Read a WeavePoint wpo weaving file as PatternData
 
-    Does not read per-thread thickness and separation are not read,
+    Does not read per-thread thickness and separation, nor notes,
     because the company has not told me how to access that information.
 
     Args:
@@ -64,8 +66,8 @@ def read_wpo(f: BinaryIO, filename: str) -> PatternData:
     bfr.read_bytes(1)  # ignore a
     is_rising_shed = bfr.read_uint8() == 0
     bfr.read_bytes(1)  # ignore b
-    epi = bfr.read_uint8()  # originally "ignore c"
-    ppi = bfr.read_uint8()  # originally "ignore d"
+    epi = bfr.read_uint8() or DEFAULT_EPI
+    ppi = bfr.read_uint8() or DEFAULT_EPI
     bfr.read_bytes(2)  # ignore e-f
     num_ends = bfr.read_uint16()
     num_picks = bfr.read_uint16()
@@ -177,32 +179,13 @@ def read_bitmask_sequence(
     return {i + 1: mask_to_int_set(mask) for i, mask in enumerate(masks)}
 
 
-def read_bytes(f: BinaryIO, num_bytes: int) -> bytes:
-    """Read exactly num_bytes bytes (possibly using multiple reads).
-
-    Raises EOFError if EOF seen, and ValueError if num_bytes < 1.
-    """
-    if num_bytes < 1:
-        raise ValueError(f"{num_bytes=} must be positive")
-    data = b""
-    while True:
-        new_data = f.read(num_bytes - len(data))
-        if len(new_data) == 0:
-            raise EOFError("File too short")
-        data += new_data
-        if len(data) == num_bytes:
-            return data
-        elif len(data) > num_bytes:
-            raise RuntimeError("Bug! read {len(data)} bytes > {num_bytes=}")
-
-
 def read_dict_of_int(bfr: BinaryFileReader) -> dict[int, int]:
     """Read a sequence of one-byte integers as a dict of int
 
     The input format is:
 
     * length as 2 bytes: MSB, LSB
-    * integer1, integer2, ... (length vaues)
+    * integer1, integer2, ... (length values)
 
     Return as a dict of {1-based index: integer value}
     """

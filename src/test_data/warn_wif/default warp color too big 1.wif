@@ -4,6 +4,7 @@ Date=April 20, 1997
 Developers=wif@mhsoft.com
 
 [CONTENTS]
+NOTES=true
 COLOR PALETTE=true
 WEAVING=true
 WARP=true
@@ -20,11 +21,17 @@ WEFT SPACING=true
 WARP THICKNESS=false
 WEFT THICKNESS=false
 
+[NOTES]
+; Default warp color is too big (and used, but that should not matter).
+; warp colors is present, so the first value is used.
+; 3 is the first warp color listed, even though they are out of order
+; (the test is performed before sorting).
+1=3
+
 [WARP COLORS]
+2=3
+4=5
 1=1
-2=2
-3=3
-4=4
 
 [WEFT COLORS]
 2=6
@@ -74,7 +81,7 @@ Shafts=10
 
 [WARP]
 Threads=12
-# Color=1  Omit this value to trigger a warning
+Color=11  ; too big
 Spacing=0.212
 Units=centimeters
 

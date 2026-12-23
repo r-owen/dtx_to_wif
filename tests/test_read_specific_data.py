@@ -32,7 +32,6 @@ SpecificData = {
         "warp": WarpWeftData(
             threads=4,
             color=1,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",
@@ -40,7 +39,6 @@ SpecificData = {
         "weft": WarpWeftData(
             threads=6,
             color=2,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",
@@ -82,7 +80,6 @@ SpecificData = {
         "warp": WarpWeftData(
             threads=5,
             color=3,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",
@@ -90,7 +87,6 @@ SpecificData = {
         "weft": WarpWeftData(
             threads=6,
             color=8,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",

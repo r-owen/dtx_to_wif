@@ -4,8 +4,11 @@ Date=April 20, 1997
 Developers=wif@mhsoft.com
 Source Program=Fiberworks PCW
 Source Version=4.2
+; Default weft color is too big (and used, but that should not matter).
+; weft colors is absent, so 1 is used
 
 [CONTENTS]
+NOTES=true
 COLOR PALETTE=true
 WEAVING=true
 WARP=true
@@ -22,18 +25,15 @@ WEFT SPACING=true
 WARP THICKNESS=false
 WEFT THICKNESS=false
 
+[NOTES]
+; Default weft color is too big, weft colors is absent,
+; and the color table has more than one entry, so use 2:
+1=2
+
 [WARP COLORS]
-1=1
 2=2
 3=3
 4=4
-
-[WEFT COLORS]
-2=6
-3=7
-4=8
-5=9
-6=10
 
 [WARP SPACING]
 2=0.159
@@ -76,13 +76,13 @@ Shafts=10
 
 [WARP]
 Threads=12
-Color=11
+Color=4
 Spacing=0.212
 Units=centimeters
 
 [WEFT]
 Threads=13
-Color=10
+Color=11  ; Too big
 Spacing=0.212
 Units=centimeters
 

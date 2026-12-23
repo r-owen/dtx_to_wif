@@ -8,6 +8,7 @@ from collections.abc import Callable
 from os import PathLike
 from typing import Any
 
+from .decode_text import decode_text
 from .dtx_reader import read_dtx
 from .pattern_data import PatternData
 from .twa_reader import read_twa
@@ -39,7 +40,8 @@ def read_pattern_data(data: str, suffix: str, name: str):
     """Read a weaving pattern from a data string.
 
     Binary formats (e.g. TempoWeave .twa and WeavePoint .wpo)
-    must be encoded as base64, e.g. using `base64.b64decode(data_bytes)`.
+    must be encoded as base64 and converted to a string, e.g. using
+    `base64.b64encode(binary_data).decode("ascii")`
 
     Args:
         data:  Pattern data. WeavePoint data must be encoded as base64.
@@ -63,6 +65,8 @@ def read_pattern_data(data: str, suffix: str, name: str):
 def read_pattern_file(filepath: PathLike | str) -> PatternData:
     """Read a weaving pattern file
 
+    Text files may be encoded as UTF-8 or Windows cp1252.
+
     Args:
         filepath: Path to file.
     """
@@ -74,5 +78,10 @@ def read_pattern_file(filepath: PathLike | str) -> PatternData:
             f"Cannot read {suffix_lower} files: must be one of {Readers.keys()}"
         )
 
-    with filepath.open("rb" if reader_info.is_binary else "r") as f:
-        return reader_info.reader(f, filepath.name)
+    if reader_info.is_binary:
+        with filepath.open("rb") as f:
+            return reader_info.reader(f, filepath.name)
+
+    # newline=None converts all line endings to "\n"
+    text = decode_text(filepath.read_bytes())
+    return reader_info.reader(io.StringIO(text, newline=None), filepath.name)

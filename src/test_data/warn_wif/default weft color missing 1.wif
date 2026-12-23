@@ -4,10 +4,12 @@ Date=April 20, 1997
 Developers=wif@mhsoft.com
 Source Program=Fiberworks PCW
 Source Version=4.2
+; Default weft color is missing (and used, though that should not matter).
+; weft colors is present, so the first value is used.
 
 [CONTENTS]
+NOTES=true
 COLOR PALETTE=true
-TEXT=true
 WEAVING=true
 WARP=true
 WEFT=true
@@ -23,8 +25,12 @@ WEFT SPACING=true
 WARP THICKNESS=false
 WEFT THICKNESS=false
 
-[TEXT]
-Title=many color single treadles.dtx
+[NOTES]
+; Default weft color is missing (and used, though that should not matter).
+; weft colors is present, so the first value is used.
+; 7 is the first weft color listed, even though they are out of order
+; (the test is performed before sorting):
+1=7
 
 [WARP COLORS]
 2=2
@@ -32,7 +38,6 @@ Title=many color single treadles.dtx
 4=4
 
 [WEFT COLORS]
-2=6
 3=7
 4=8
 5=9
@@ -79,13 +84,13 @@ Shafts=10
 
 [WARP]
 Threads=12
-# Color=1 Omit to cause an error
+Color=4  
 Spacing=0.212
 Units=centimeters
 
 [WEFT]
 Threads=13
-Color=5
+; Color=3 Omitted to trigger a warning
 Spacing=0.212
 Units=centimeters
 

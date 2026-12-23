@@ -6,6 +6,8 @@ from typing import BinaryIO, TypeAlias
 
 from dtx_to_wif import BinaryFileReader, PatternData, WarpWeftData
 
+from .decode_text import decode_text
+
 IntMatrix: TypeAlias = list[list[int]]
 
 
@@ -31,7 +33,7 @@ def read_wrk(f: BinaryIO, filename: str) -> list[PatternData]:
         patterns: One or more weaving patterns.
 
         The pattern name will be as follows, where basename is
-        filename without the .WRK extension, if present:
+        filename without the .WRK extension (case blind), if present:
 
         * basename if the WRK file only contains one pattern.
         * "{basename} {i+1}" if the WRK file contains multiple patterns,
@@ -79,7 +81,7 @@ def read_wrk(f: BinaryIO, filename: str) -> list[PatternData]:
     # * weft colors: an array of shape [num_weft_threads, 1]
     #   of 0-based color table indices
     # * threading: a boolean array of shape [num_shafts, num_warp_threads]
-    # * tieup: a boolean array of shape [num_treadles, num_shafts]
+    # * tieup: a boolean array of shape [num_shafts, num_treadles]
     # * treadling: a boolean array of shape [num_weft_threads, num_treadles]
     #   with the first index (weft) in reverse order from WIF.
     num_matrices = bfr.read_uint16()
@@ -134,7 +136,7 @@ def read_compressed_matrix(bfr: BinaryFileReader) -> IntMatrix:
         raise RuntimeError(f"{color_depth=} must be 16 or 256")
     bytes_per_row = bfr.read_uint16()
 
-    # Read and ignore the RLE-encoded rows
+    # Read the RLE-encoded rows.
     data: IntMatrix = []
     for _ in range(height):
         row_data: list[int] = []
@@ -230,10 +232,10 @@ def read_one_pattern(
         default_weft_color = 2 if 2 in color_table else 1
     threading = parse_bool_matrix(transpose_matrix(matrices[threading_index]))
     tieup_matrix = transpose_matrix(matrices[tieup_index])
-    num_shafts = len(tieup_matrix)
+    num_treadles = len(tieup_matrix)
     tieup = parse_bool_matrix(tieup_matrix)
     treadling = parse_bool_matrix(reversed(matrices[treadling_index]))
-    liftplan_tieup = {key + 1: {key + 1} for key in range(num_shafts)}
+    liftplan_tieup = {key + 1: {key + 1} for key in range(num_treadles)}
     if tieup == liftplan_tieup:
         # Tieup is compatible with a liftplan, so use that.
         # This is necessary because we cannot rely on
@@ -245,6 +247,8 @@ def read_one_pattern(
         liftplan = dict()
     return PatternData(
         name=name,
+        num_shafts=len(matrices[threading_index]),
+        num_treadles=len(tieup_matrix),
         threading=threading,
         tieup=tieup,
         treadling=treadling,
@@ -269,8 +273,11 @@ def read_notes(bfr: BinaryFileReader) -> dict[int, str]:
     so this routine cannot read it).
     """
     notes_len = bfr.read_uint32()
+    if notes_len == 0:
+        return {}
     notes_bytes = bfr.read_bytes(num_bytes=notes_len)
-    notes_str = notes_bytes[:-1].decode()
+    # Omit the trailing null, and convert Windows line endings to "\n"
+    notes_str = decode_text(notes_bytes[:-1]).replace("\r\n", "\n")
     return {i + 1: line for i, line in enumerate(notes_str.split("\n"))}
 
 
