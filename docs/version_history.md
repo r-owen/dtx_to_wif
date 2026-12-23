@@ -1,5 +1,14 @@
 # Version History
 
+## 4.8.1 2026-12-22
+
+* Fixed an incompatibility with Python 3.15:
+  the code used a private symbol from dataclasses, rather than the correct public symbol.
+  Thanks to Joan for the bug report.
+* Changed the `make_liftplan` function to retain picks that lift no shafts.
+  This affects the `diff_weaving` command-line utility and the `diff_pattern` function:
+  picks that lift no shafts are compared, rather than being ignored.
+
 ## 4.8.0 2026-12-15
 
 * Add support for ProWeave WRK files, including command line utility `wrk_to_wif`.
