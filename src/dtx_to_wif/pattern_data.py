@@ -1,6 +1,12 @@
 from __future__ import annotations
 
-__all__ = ["PatternData", "TreadlingType", "WarpWeftData", "make_liftplan"]
+__all__ = [
+    "PatternData",
+    "TreadlingType",
+    "WarpWeftData",
+    "make_liftplan",
+    "make_rising_liftplan",
+]
 
 import dataclasses
 import enum
@@ -10,7 +16,6 @@ from typing import Any, TypeVar
 ValueType = TypeVar("ValueType")
 
 
-# In Python 3.11 and later one could replace these with enum.StrEnum
 class FloatAttributeNames(enum.StrEnum):
     spacing = "spacing"
     thickness = "thickness"
@@ -36,15 +41,13 @@ class WarpWeftData:
             if needed, so the default value of 0 results in
             the minimum required to satisfy the weaving pattern.
         color: Default color index (index into color table).
-        color_rgb: Default color as r,g,b.
         spacing: Default thread spacing.
         thickness: Default thread thickness.
-        units: Inits for spacing and thickness.
+        units: Units for spacing and thickness.
     """
 
     threads: int = 0
     color: int | None = None
-    color_rgb: tuple[int, int, int] | None = None
     spacing: float | None = None
     thickness: float | None = None
     units: str | None = None
@@ -60,6 +63,11 @@ class PatternData:
     Note that 0 is the standard value for "does not exist" or "does nothing".
     For example shaft 0 holds no warp threads and treadle 0 lifts no shafts.
 
+    Note: num_shafts and num_treadles are provided to the constructor
+    (and increased if necessary), so they may be larger than
+    the max shaft and treadle number actually used in the pattern.
+    Call get_max_shaft() and get_max_treadle() for the latter.
+
     Args:
         name: Original file name.
         threading: Dict of thread index: shafts,
@@ -72,8 +80,8 @@ class PatternData:
         treadling: Dict of pick index: treadle set.
             Omitted entries raise no shafts.
         liftplan: Dict of pick index: shafts where shafts is a set
-            of 1-based shafts. Omitted picks lift nothing.
-            Omitted entries raise no shafts.
+            of 1-based shafts. Omitted picks lift no shafts
+            (or lower no shafts for sinking shed).
         color_table: Dict of color index: color tuple,
             where each color is a tuple of (r, g, b) values.
             The keys must include all integers from 1 through len(color_table).
@@ -94,7 +102,7 @@ class PatternData:
         color_range: Minimum, maximum allowed color value (inclusive).
         is_rising_shed: If true, shafts go up, if false, shafts go down.
         source_program: Name of program that wrote the original file.
-        source_version: Version of pogram that wrote the original file.
+        source_version: Version of program that wrote the original file.
         num_shafts: Number of shafts.
         num_treadles: Number of treadles.
         notes: Notes as a dict of line number: note
@@ -119,39 +127,36 @@ class PatternData:
 
         * `threading`, `tieup`, `treadling`, and `liftplan` have their
           keys sorted in ascending order.
-          Also entries with value `{}` or `{0}` are removed,
-          since those values mean the same thing as no entry.
-          However, 0 is not removed from sets containing other values.
 
-        * Issue a UserWarning and set warp/weft_thickness/separation
+        * if non-empty `tieup`, `treadling` and `liftplan` are all provided,
+          `liftplan` is only used if it matches the tieup and treadling.
+          Matching means it raises the same shafts (including shaft 0).
+          Note that missing entries raise no shafts, so treadling and liftplan
+          may match even if they have different #s of entries,
+          including a different largest pick number.
+          If they do not match, liftplan is set to {} with a warning.
+
+        * Issue a UserWarning and set warp/weft_thickness/spacing
           to an empty dict if data is provided but the corresponding
-          default value warp/weft.thickness/separation is None.
+          default value warp/weft.thickness/spacing is None.
 
-        * Issue a UserWarning and set the default warp/weft.color
-          to the color of the first warp/weft thread if the value
-          is invalid (None or out of range) but not used
-          (because every warp/weft thread has a specified color).
-          If the value is used, raise RuntimeError, as described below.
+        * Issue a UserWarning if the default warp/weft.color is invalid,
+          and set it to a valid value. If the corresponding warp/weft_colors
+          is specified then the new value will be one of those.
+          Beyond that, the chosen color is an implementation detail;
+          do not rely on a specific value being chosen.
 
     Raises:
         RuntimeError: If there is missing treadling information. The data must
             either include both of tieup and treadling, or else liftplan.
-        RuntimeError: If there are more treadles in treadling than in tieup.
-            If any color values are out of range.
         RuntimeError: If the color keys are not a complete set 1, 2, ... N
-            (though they don't have to sorted on input).
+            (though they don't have to be sorted on input).
         RuntimeError: If `warp_colors` or `weft_colors` is specified,
             but not `color_table`.
         RuntimeError: If `color_table` is specified, but not `color_range`.
         RuntimeError: If `color_range` invalid: length != 2 or
             color_range[0] (min) >= color_range[1] (max)
         RuntimeError: If any warp/weft_color value is out of range.
-        RuntimeError: If the default value warp/weft.color is None
-            or out of range, and the value is used (because some
-            warp/weft_color entries are missing). If the value is not used,
-            set a valid value and issue a UserWarning, as described above.
-        RuntimeError: If warp/weft_thickness/separation specified, but the
-            corresponding default value warp/weft.thickness/separation is None.
     """
 
     name: str
@@ -180,13 +185,78 @@ class PatternData:
     )
 
     def __post_init__(self) -> None:
-        # Test for missing color table before cleaning warp and weft colors
-        # since they may well be empty afterwards
-        if self.warp_colors or self.weft_colors:
-            if not self.color_table:
-                raise RuntimeError(
-                    "warp and/or weft colors specified, but not color table"
-                )
+        # Test for a missing color table
+        # before checking anything else associated with colors.
+
+        if not self.color_table:
+            for warp_weft in WarpWeftNames:
+                ww_colors = getattr(self, f"{warp_weft}_colors")
+                if ww_colors:
+                    raise RuntimeError(
+                        f"No color table; cannot specify {warp_weft}_colors"
+                    )
+                ww_info = getattr(self, warp_weft)
+                if ww_info.color is not None:
+                    warnings.warn(f"No color table; ignoring {warp_weft}.color")
+                    ww_info.color = None
+
+        if self.color_table and self.color_range is None:
+            raise RuntimeError("color table specified, but not color range")
+
+        # Clean up the color_table, which has no default values,
+        # and make sure all keys are present.
+        self.color_table = self._clean_dict(self.color_table, dataclasses.MISSING)
+        if list(self.color_table) != list(range(1, len(self.color_table) + 1)):
+            raise RuntimeError("Color table missing keys; should be 1, 2, ...")
+
+        # Check warp and weft colors and fail if any are invalid.
+        # Check default warp and weft colors and fix invalid values
+        # with a warning.
+        if self.color_table:
+            max_color_in_table = max(self.color_table)
+            for warp_weft in WarpWeftNames:
+                ww_colors = getattr(self, f"{warp_weft}_colors")
+                ww_info = getattr(self, warp_weft)
+
+                # Set backup_default_color to the value to use if
+                # ww_info.color is absent or invalid.
+                # Start with 1 for warp and 2 (if present, else 1) for weft.
+                backup_default_color = 1
+                if warp_weft == WarpWeftNames.weft:
+                    backup_default_color = 2 if 2 in self.color_table else 1
+
+                if ww_colors:
+                    # Check that all warp/weft color indices are in range,
+                    # and set backup_default_color to the first color.
+                    if max(ww_colors.values()) > max_color_in_table:
+                        raise RuntimeError(
+                            f"Invalid {warp_weft}_colors={ww_colors}: "
+                            f"one or more colors > {max_color_in_table}; "
+                        )
+                    if (min(ww_colors.values())) < 1:
+                        raise RuntimeError(
+                            f"Invalid {warp_weft}_colors={ww_colors}: one or more colors < 1"
+                        )
+                    backup_default_color = next(iter(ww_colors.values()))
+
+                # Fix invalid default warp/weft color index with a warning.
+                if (
+                    ww_info.color is None
+                    or ww_info.color < 1
+                    or ww_info.color > max_color_in_table
+                ):
+                    if ww_info.color is None:
+                        warn_msg = (
+                            f"{warp_weft}.color {ww_info.color} not specified; "
+                            f"setting to {backup_default_color}"
+                        )
+                    else:
+                        warn_msg = (
+                            f"{warp_weft}.color {ww_info.color} not in color table; "
+                            f"setting to {backup_default_color}"
+                        )
+                    warnings.warn(warn_msg)
+                    ww_info.color = backup_default_color
 
         # Clean up warp/weft colors, spacing, and threading dicts
         # Put the keys in thread order and elide default values (if known).
@@ -207,67 +277,65 @@ class PatternData:
                 )
 
         # Clean up the threading, tieup, treadling, and liftplan dicts
-        # by putting keys in order and eliding default values
+        # by putting keys in order.
         self.threading = self._clean_ints_set_dict(self.threading)
         self.tieup = self._clean_ints_set_dict(self.tieup)
         self.treadling = self._clean_ints_set_dict(self.treadling)
+        if self.tieup and self.treadling:
+            if self.liftplan:
+                # Compare the liftplan to the tieup and treadling.
+                # Missing entries are treated as no shafts.
+                pruned_liftplan1 = make_liftplan(self, elide_shaft_0=False)
+                pruned_liftplan1 = {
+                    pick: shaft_set
+                    for pick, shaft_set in pruned_liftplan1.items()
+                    if shaft_set
+                }
+                pruned_liftplan2 = {
+                    pick: shaft_set
+                    for pick, shaft_set in self.liftplan.items()
+                    if shaft_set
+                }
+                if pruned_liftplan1 != pruned_liftplan2:
+                    warnings.warn(
+                        "Ignoring liftplan because it does not match treadling and tieup."
+                    )
+                    self.liftplan = {}
         self.liftplan = self._clean_ints_set_dict(self.liftplan)
 
-        # Clean up the color_table, which has no default values
-        self.color_table = self._clean_dict(self.color_table, dataclasses.MISSING)
+        # Increase number of threads as needed.
+        self.warp.threads = max(self.warp.threads, self.get_num_ends())
+        self.weft.threads = max(self.weft.threads, self.get_num_picks())
 
-        self.warp.threads = max(len(self.threading), self.warp.threads)
-
-        # Preliminary estimate
-        max_shaft_in_threading = max(max(shafts) for shafts in self.threading.values())
-        self.num_shafts = max(max_shaft_in_threading, self.num_shafts)
-
+        # Compute treadling_type.
         # Favor tieup + treadling over liftplan
-        # since it is easy to convert to liftplan, but not back again
+        # since it is easy to convert to liftplan, but not back again.
+        # Also increase self.num_shafts and self.num_treadles as needed.
         if self.tieup and self.treadling:
-            # There may be shafts in the tieup that were not threaded
-            max_shafts_in_liftplan_in_tieup = max(
-                len(shafts) for shafts in self.tieup.values()
-            )
-            self.num_shafts = max(max_shafts_in_liftplan_in_tieup, self.num_shafts)
-            self.num_treadles = max(len(self.tieup), self.num_treadles)
-
             max_num_treadles_per_pick = max(
                 len(treadles) for treadles in self.treadling.values()
             )
-            if max_num_treadles_per_pick == 1:
+            if max_num_treadles_per_pick <= 1:
                 self.treadling_type = TreadlingType.SingleTreadle
             else:
                 self.treadling_type = TreadlingType.MultiTreadle
-            self.weft.threads = max(len(self.treadling), self.weft.threads)
 
-            max_treadle_ind_from_treadling = max(
-                max(treadles) for treadles in self.treadling.values()
-            )
-            if self.num_treadles < max_treadle_ind_from_treadling:
-                raise RuntimeError(
-                    "Found more treadles in treadling than in tieup: "
-                    f"{max_treadle_ind_from_treadling} > {self.num_treadles}"
-                )
-
+            self.num_shafts = max(self.num_shafts, self.get_max_shaft())
+            self.num_treadles = max(self.num_treadles, self.get_max_treadle())
         elif self.liftplan:
             self.treadling_type = TreadlingType.Liftplan
-            # There may be shafts in the liftplan that were not in the tieup
-            max_shafts_in_liftplan = max(
-                max(shafts) for shafts in self.liftplan.values()
-            )
-            self.num_shafts = max(max_shafts_in_liftplan, self.num_shafts)
 
-            self.num_treadles = max(self.num_shafts, self.num_treadles)
-            self.weft.threads = max(len(self.liftplan), self.weft.threads)
+            # A liftplan has the same number of treadles as shafts,
+            # so grow self.num_treadles and self.num_shafts
+            # to accommodate both.
+            max_shaft = self.get_max_shaft()
+            self.num_treadles = max(self.num_treadles, max_shaft)
+            self.num_shafts = max(self.num_shafts, max_shaft)
 
         else:
             raise RuntimeError(
                 "Must specify non-empty liftplan, or both tieup and treadling"
             )
-
-        if self.color_table and self.color_range is None:
-            raise RuntimeError("color table specified, but not color range")
 
         if self.color_range is not None:
             if len(self.color_range) != 2:
@@ -281,13 +349,7 @@ class PatternData:
                 )
 
             if self.color_table:
-                if list(self.color_table.keys()) != list(
-                    range(1, len(self.color_table) + 1)
-                ):
-                    raise RuntimeError(
-                        f"Color table keys {list(self.color_table.keys())} "
-                        f"not 1, 2, ... {len(self.color_table)}"
-                    )
+                # Check that all rgb values in the color table are in range.
                 for i, color_rgb in self.color_table.items():
                     if (
                         min(color_rgb) < self.color_range[0]
@@ -298,43 +360,6 @@ class PatternData:
                             f"one or more values not in range "
                             f"[{self.color_range[0]}, {self.color_range[1]}]"
                         )
-
-        # Check that all color values are in range
-        max_color_in_table = max(self.color_table.keys())
-        for warp_weft in WarpWeftNames:
-            ww_colors = getattr(self, f"{warp_weft}_colors")
-            if ww_colors:
-                if max(ww_colors.values()) > max_color_in_table:
-                    raise RuntimeError(
-                        f"Invalid {warp_weft}_colors={ww_colors}: "
-                        f"one or more colors > {max_color_in_table}; "
-                    )
-                if min(getattr(self, f"{warp_weft}_colors").values()) < 1:
-                    raise RuntimeError(
-                        f"Invalid {warp_weft}_colors={ww_colors}: one or more colors < 1"
-                    )
-            ww_info = getattr(self, warp_weft)
-            if (
-                ww_info.color is None
-                or ww_info.color < 1
-                or ww_info.color > max_color_in_table
-            ):
-                if ww_info.color is None:
-                    errmsg = f"{warp_weft}.color {ww_info.color} not specified"
-                else:
-                    errmsg = (
-                        f"Invalid {warp_weft}.color {ww_info.color} "
-                        f"not in range [0, {max_color_in_table}]"
-                    )
-
-                if ww_colors.keys() == set(range(1, 1 + len(ww_colors))):
-                    # The invalid default color is not actually used,
-                    # so rather than reject the file,
-                    # warn and change the default color to something valid.
-                    warnings.warn(f"{errmsg}: changing to a valid value and continuing")
-                    ww_info.color = ww_colors[1]
-                else:
-                    raise RuntimeError(errmsg)
 
         for warp_weft in WarpWeftNames:
             ww_info = getattr(self, warp_weft)
@@ -352,14 +377,92 @@ class PatternData:
                     setattr(self, f"{warp_weft}_{meas}", dict())
 
     def get_num_ends(self) -> int:
-        return max(self.threading)
+        """Get the maximum warp end number in threading."""
+        return max(self.threading, default=0)
 
     def get_num_picks(self) -> int:
-        if self.liftplan:
-            return max(self.liftplan)
-        elif self.treadling:
-            return max(self.treadling)
+        """Get the maximum pick number in treadling or liftplan."""
+        if self.tieup and self.treadling:
+            return max(self.treadling, default=0)
+        elif self.liftplan:
+            return max(self.liftplan, default=0)
         return 0
+
+    def get_max_shaft(self) -> int:
+        """Get the maximum shaft number that is threaded or can be raised.
+
+        "Can be" because if there is a tieup and treadling,
+        it returns the maximum shaft number in the tieup,
+        even if no treadles raise it.
+        """
+        max_threaded_shaft = max(set().union(*self.threading.values()), default=0)
+
+        if self.tieup and self.treadling:
+            max_tied_shaft = max(set().union(*self.tieup.values()), default=0)
+        else:
+            max_tied_shaft = max(set().union(*self.liftplan.values()), default=0)
+        return max(max_threaded_shaft, max_tied_shaft)
+
+    def get_max_treadle(self) -> int:
+        """Get the max treadle number from tieup & treadling, or liftplan."""
+        if self.treadling and self.tieup:
+            max_treadle_num_in_tieup = max(self.tieup, default=0)
+            max_treadle_num_in_treadling = max(
+                set().union(*self.treadling.values()), default=0
+            )
+            return max(max_treadle_num_in_tieup, max_treadle_num_in_treadling)
+        elif self.liftplan:
+            return max(set().union(*self.liftplan.values()), default=0)
+        else:
+            return 0
+
+    def get_pick_rising_shafts(self, pick_num: int) -> set[int]:
+        """Get the set of shafts to raise for the specified pick.
+
+        Unlike get_pick_shafts, this always elides shaft 0,
+        since the meaning of shaft 0 is ambiguous for sinking shed.
+
+        Args:
+            pick_num: 1-based pick number. Out of range values return
+                the empty set.
+        """
+        if pick_num < 1 or pick_num > self.get_num_picks():
+            return set()
+
+        shaft_set = self.get_pick_shafts(pick_num, elide_shaft_0=True)
+        if not self.is_rising_shed:
+            # shaft_set is the set of shafts to lower,
+            # but we want the set of shafts to raise; invert the set
+            all_shafts = set().union(*self.threading.values()) - {0}
+            shaft_set = all_shafts - shaft_set
+
+        return shaft_set
+
+    def get_pick_shafts(self, pick_num: int, elide_shaft_0=True) -> set[int]:
+        """Get the set of shafts for the specified pick.
+
+        If self.is_rising_shed true this is the shafts to raise,
+        otherwise it is the shafts to lower.
+
+        Args:
+            pick_num: 1-based pick number. Out of range values return
+                the empty set.
+            elide_shaft_0: If true, elide shaft 0 from the returned shaft set.
+        """
+        if pick_num < 1 or pick_num > self.get_num_picks():
+            return set()
+
+        elide_set = {0} if elide_shaft_0 else set()
+
+        if self.tieup and self.treadling:
+            treadle_set = self.treadling.get(pick_num, set())
+            shaft_set = set().union(
+                *(self.tieup.get(treadle, set()) for treadle in treadle_set)
+            )
+        else:
+            shaft_set = self.liftplan.get(pick_num, set())
+
+        return shaft_set - elide_set
 
     def _clean_dict(
         self, data: dict[int, ValueType], default_value: Any
@@ -373,24 +476,42 @@ class PatternData:
         return {key: data[key] for key in sorted(data) if data[key] != default_value}
 
     def _clean_ints_set_dict(self, data: dict[int, set[int]]) -> dict[int, set[int]]:
-        """Make a copy of a dict of int: set-of-int that is sorted by key
-        and omit items with value {} or {0}.
-        """
-        return {key: data[key] for key in sorted(data) if bool(data[key] - {0})}
+        """Make a copy of a dict of int: set-of-int that is sorted by key."""
+        return {key: data[key] for key in sorted(data)}
 
 
-def make_liftplan(pattern: PatternData) -> dict[int, set[int]]:
-    """Generate a lift plan with no 0 in the shafts.
+def make_liftplan(
+    pattern: PatternData, elide_shaft_0: bool = True
+) -> dict[int, set[int]]:
+    """Generate a lift plan.
 
-    If the pattern has both a liftplan and treadling, ignore the treadling.
+    This contains the shafts to lower if self.is_rising_shed is false.
+
+    If the pattern has non-empty tieup and treadling,
+    use those to compute the liftplan, ignoring self.liftplan.
+
+    Args:
+        pattern: the pattern to use.
+        elide_shaft_0: If true, elide shaft 0 from the returned liftplan.
     """
-    if pattern.liftplan:
-        return {pick: shaft_set - {0} for pick, shaft_set in pattern.liftplan.items()}
+    num_picks = pattern.get_num_picks()
+    return {
+        pick: pattern.get_pick_shafts(pick, elide_shaft_0=elide_shaft_0)
+        for pick in range(1, num_picks + 1)
+    }
 
-    result: dict[int, set[int]] = {}
-    for pick, treadle_set in pattern.treadling.items():
-        shaft_set: set[int] = set()
-        for treadle in treadle_set - {0}:
-            shaft_set |= pattern.tieup[treadle]
-        result[pick] = shaft_set
-    return result
+
+def make_rising_liftplan(pattern: PatternData) -> dict[int, set[int]]:
+    """Generate a lift plan of shafts to raise, with no 0 in the shaft sets.
+
+    If the pattern has non-empty tieup and treadling,
+    use those to compute the liftplan, ignoring self.liftplan.
+
+    Args:
+        pattern: the pattern to use.
+        elide_shaft_0: If true, elide shaft 0 from the returned liftplan.
+    """
+    num_picks = pattern.get_num_picks()
+    return {
+        pick: pattern.get_pick_rising_shafts(pick) for pick in range(1, num_picks + 1)
+    }

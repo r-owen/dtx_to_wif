@@ -110,14 +110,14 @@ Entries=10
 3=yet another line of notes
 
 [PRIVATE SOMETHING]
-empty_something=
+EMPTY_SOMETHING=
 something=value of something
 5=value of key 5
 
 [PRIVATE SOMETHING ELSE]
 something_else=value of something else
 25=value of key 25
-empty_something_else=
+EMPTY_SOMETHING_ELSE=
 
 [PRIVATE SOMETHING ELSE1]
 190=value of key 190

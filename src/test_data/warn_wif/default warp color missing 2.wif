@@ -4,6 +4,7 @@ Date=April 20, 1997
 Developers=wif@mhsoft.com
 
 [CONTENTS]
+NOTES=true
 COLOR PALETTE=true
 WEAVING=true
 WARP=true
@@ -20,18 +21,10 @@ WEFT SPACING=true
 WARP THICKNESS=false
 WEFT THICKNESS=false
 
-[WARP COLORS]
-2=2
-3=3
-4=4
-
-[WEFT COLORS]
-1=5
-2=6
-3=7
-4=8
-5=9
-6=10
+[NOTES]
+; Default warp color is missing.
+; warp colors is absent so use 1:
+1=1
 
 [WARP SPACING]
 2=0.159
@@ -69,18 +62,18 @@ WEFT THICKNESS=false
 
 [WEAVING]
 Rising Shed=true
+; Color=1  Omitted to trigger a warning
 Treadles=11
 Shafts=10
 
 [WARP]
 Threads=12
-Color=4
 Spacing=0.212
 Units=centimeters
 
 [WEFT]
 Threads=13
-Color=0
+Color=1
 Spacing=0.212
 Units=centimeters
 

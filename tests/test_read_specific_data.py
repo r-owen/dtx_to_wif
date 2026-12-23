@@ -32,7 +32,6 @@ SpecificData = {
         "warp": WarpWeftData(
             threads=4,
             color=1,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",
@@ -40,7 +39,6 @@ SpecificData = {
         "weft": WarpWeftData(
             threads=6,
             color=2,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",
@@ -63,7 +61,7 @@ SpecificData = {
     },
     "many color multiple treadles and zeros": {
         "name": "many color multiple treadles and zeros.dtx",
-        "threading": {1: {2}, 2: {3}, 3: {4}, 5: {1}},
+        "threading": {1: {2}, 2: {3}, 3: {4}, 4: {0}, 5: {1}},
         "tieup": {1: {1, 3}, 2: {2, 4}, 3: {1}, 4: {2}, 5: {3}, 6: {4}},
         "treadling": {1: {1, 6}, 2: {5}, 3: {2, 3, 4}, 4: {0, 1, 4}, 5: {5, 6}, 6: {3}},
         "liftplan": {},
@@ -82,7 +80,6 @@ SpecificData = {
         "warp": WarpWeftData(
             threads=5,
             color=3,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",
@@ -90,7 +87,6 @@ SpecificData = {
         "weft": WarpWeftData(
             threads=6,
             color=8,
-            color_rgb=None,
             spacing=0.212,
             thickness=None,
             units="centimeters",

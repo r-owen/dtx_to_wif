@@ -5,7 +5,7 @@ import collections
 import pathlib
 from collections.abc import Sequence
 
-from dtx_to_wif import PatternData, make_liftplan, read_pattern_file
+from dtx_to_wif import PatternData, read_pattern_file
 from dtx_to_wif.pattern_data import WarpWeftNames
 
 
@@ -23,15 +23,16 @@ def diff_patterns(
         A list of strings describing differences.
         The list is empty if the files are the same.
 
-    Raises:
-        RuntimeError if color_range is None in pattern1 or pattern2.
-
     Notes:
         For threading, ignores shaft 0.
 
-        For picks, compares actual shafts lifted (igoring shaft 0),
+        For picks, compares actual shafts lifted (ignoring shaft 0),
         so any combination of liftplan, single treadling,
         and multiple treadling, may compare equal.
+        Likewise any combination of is_rising_shed true or false.
+        All that matters is which shafts are raised by the picks.
+
+        If treadling+tieup and liftplan are both present, uses the former.
 
         Ignores notes and private sections.
 
@@ -45,7 +46,7 @@ def diff_patterns(
     diff_strs: list[str] = []
 
     diff_strs += compare_shaft_dicts(
-        name="threading", dict1=pattern1.threading, dict2=pattern2.threading
+        item_name="end", dict1=pattern1.threading, dict2=pattern2.threading
     )
     diff_strs += compare_picks(pattern1=pattern1, pattern2=pattern2)
 
@@ -129,73 +130,47 @@ def compare_picks(
     Returns:
         A list of strings describing differences.
     """
-    liftplan1 = make_liftplan(pattern1)
-    liftplan2 = make_liftplan(pattern2)
-    return compare_shaft_dicts(name="picks", dict1=liftplan1, dict2=liftplan2)
+    num_picks1 = pattern1.get_num_picks()
+    num_picks2 = pattern2.get_num_picks()
+    num_picks = max(num_picks1, num_picks2)
+    picks1 = {
+        pick: pattern1.get_pick_rising_shafts(pick) for pick in range(1, num_picks + 1)
+    }
+    picks2 = {
+        pick: pattern2.get_pick_rising_shafts(pick) for pick in range(1, num_picks + 1)
+    }
+    return compare_shaft_dicts(item_name="pick", dict1=picks1, dict2=picks2)
 
 
 def compare_shaft_dicts(
-    name: str, dict1: dict[int, set[int]], dict2=[int, set[int]]
+    item_name: str, dict1: dict[int, set[int]], dict2: dict[int, set[int]]
 ) -> list[str]:
     """Compare two dicts of key: shaft_set.
 
     Args:
-        name: Kind of shaft set; one of "threading", "tieup",
-            "treadling", "liftplan", or "picks"
-        pattern1: First pattern to compare
-        pattern2: Second pattern to compare
+        item_name: Item name: one of "end" or "pick".
+            Used only for the strings describing the differences.
+        pattern1: First pattern to compare.
+        pattern2: Second pattern to compare.
 
     Returns:
-        A list of strings describing differences.
-
-    Raises:
-        KeyError: If name is not supported.
+        A list of strings describing the differences.
     """
-    empty_set: set[int] = set()
-    diff_strs: list[str] = []
     if dict1 == dict2:
         return []
-    item_name = {
-        "threading": "end",
-        "tieup": "treadle",
-        "treadling": "pick",
-        "liftplan": "pick",
-        "picks": "pick",
-    }[name]
-    if len(dict1) != len(dict2):
-        diff_strs.append(f"{name} length differs: {len(dict1)} != {len(dict2)}")
-    max_key = max(*dict1.keys(), *dict2.keys())
+
+    empty_set: set[int] = set()
+    diff_strs: list[str] = []
+    # Use a collection for the case that one dict is empty
+    # and the other has only one item.
+    max_key = max((*dict1, *dict2))
     for key in range(1, max_key + 1):
-        diff = compare_shaft_sets(
-            f"{name} {item_name}",
-            key,
-            dict1.get(key, empty_set),
-            dict2.get(key, empty_set),
-        )
-        if diff is not None:
-            diff_strs.append(diff)
+        shafts1 = dict1.get(key, empty_set) - {0}
+        shafts2 = dict2.get(key, empty_set) - {0}
+        if shafts1 == shafts2:
+            continue
+        diff_strs.append(f"{item_name} {key} differs: {shafts1} != {shafts2}")
     return diff_strs
-
-
-def compare_shaft_sets(
-    name: str, id: int, shafts1: set[int], shafts2: set[int]
-) -> None | str:
-    """Compare two shaft sets.
-
-    Args:
-        name: Kind of shaft set; one of "threading", "tieup",
-            "treadling", or "liftplan"
-        shafts1: First set of shafts to compare
-        shafts2: Second set of shafts to compare
-
-    Returns:
-        None of the shaft sets match, else a string describing the difference.
-    """
-    shafts1 = shafts1 - {0}
-    shafts2 = shafts2 - {0}
-    if shafts1 != shafts2:
-        return f"{name} {id} differs: {shafts1} != {shafts2}"
-    return None
 
 
 def get_num_ends_or_picks(
@@ -205,20 +180,22 @@ def get_num_ends_or_picks(
 
     Args:
         warp_weft: warp or weft?
-        meas_name: name of measurement
         pattern1: First pattern
         pattern2: Second pattern
     """
     match warp_weft:
         case "warp":
-            return max(*pattern1.threading.keys(), *pattern2.threading.keys())
+            return max((0, *pattern1.threading, *pattern2.threading))
         case "weft":
             # max_key = max pick number from treadling or liftplan
             return max(
-                *pattern1.treadling.keys(),
-                *pattern2.treadling.keys(),
-                *pattern1.liftplan.keys(),
-                *pattern2.liftplan.keys(),
+                (
+                    0,
+                    *pattern1.treadling,
+                    *pattern2.treadling,
+                    *pattern1.liftplan,
+                    *pattern2.liftplan,
+                )
             )
     raise RuntimeError(f"Unsupported {warp_weft=}")
 
@@ -269,7 +246,7 @@ def run_diff_weaving() -> None:
     parser = argparse.ArgumentParser(
         description="Compare two weaving pattern files and "
         "print differences in threading, picks, and thread colors. "
-        "Either file may be in any supported format."
+        "Either file may be in any supported format except WRK."
     )
     parser.add_argument("path1", type=pathlib.Path, help="File 1 to compare")
     parser.add_argument("path2", type=pathlib.Path, help="File 2 to compare")

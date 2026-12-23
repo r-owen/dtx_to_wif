@@ -99,7 +99,6 @@ class TestWpoToWif(unittest.TestCase):
 
         for fieldname in (
             "threading",
-            "tieup",
             "liftplan",
             "color_range",
             "is_rising_shed",
@@ -110,6 +109,12 @@ class TestWpoToWif(unittest.TestCase):
                 assert getattr(actual_data, fieldname) == getattr(
                     expected_data, fieldname
                 )
+
+        # WeavePoint files have a tieup entry for every treadle,
+        # so ignore treadles that are not tied to any shaft.
+        actual_tieup = {k: v for k, v in actual_data.tieup.items() if v}
+        expected_tieup = {k: v for k, v in expected_data.tieup.items() if v}
+        assert actual_tieup == expected_tieup
 
         # WeavePoint does not preserve treadle 0
         assert expected_data.treadling.keys() == actual_data.treadling.keys()

@@ -22,7 +22,7 @@ class BinaryFileReader:
             ValueError: If num_bytes < 1.
         """
         if num_bytes < 1:
-            raise ValueError("{num_bytes=} must be positive")
+            raise ValueError(f"{num_bytes=} must be positive")
         data = b""
         while True:
             new_data = self.f.read(num_bytes - len(data))
@@ -32,7 +32,7 @@ class BinaryFileReader:
             if len(data) == num_bytes:
                 return data
             elif len(data) > num_bytes:
-                raise RuntimeError("Bug! read {len(data)} bytes > {num_bytes=}")
+                raise RuntimeError(f"Bug! read {len(data)} bytes > {num_bytes=}")
 
     def read_int(
         self, *, num_bytes: int, signed: bool, big_endian: bool | None = None
@@ -41,7 +41,7 @@ class BinaryFileReader:
 
         Args:
             num_bytes: The number of bytes to read.
-            signed: Is the integer be signed?
+            signed: Is the integer signed?
             big_endian: Is the integer big-endian? Specify None for default.
         """
         data = self.read_bytes(num_bytes)

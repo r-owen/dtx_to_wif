@@ -55,18 +55,21 @@ Shafts=4
 
 [WARP]
 Threads=4
-Color=1
 Spacing=0.212
 Units=centimeters
 
 [WEFT]
 Threads=6
-Color=2
 Spacing=0.212
 Units=centimeters
 
 [WEFT COLORS]
-1=3
+1=6
+2=5
+3=4
+4=3
+5=2
+6=1
 
 [COLOR PALETTE]
 Range=0,255

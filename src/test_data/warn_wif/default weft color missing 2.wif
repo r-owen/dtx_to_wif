@@ -4,8 +4,11 @@ Date=April 20, 1997
 Developers=wif@mhsoft.com
 Source Program=Fiberworks PCW
 Source Version=4.2
+; Default weft color is missing.
+; weft colors is abset, so use 1
 
 [CONTENTS]
+NOTES=true
 COLOR PALETTE=true
 WEAVING=true
 WARP=true
@@ -22,18 +25,15 @@ WEFT SPACING=true
 WARP THICKNESS=false
 WEFT THICKNESS=false
 
+[NOTES]
+; Default weft color is missing, weft colors is absent,
+; and the color table has more than one entry, so use 2:
+1=2
+
 [WARP COLORS]
 2=2
 3=3
 4=4
-
-[WEFT COLORS]
-1=5
-2=6
-3=7
-4=8
-5=9
-6=10
 
 [WARP SPACING]
 2=0.159
@@ -82,7 +82,7 @@ Units=centimeters
 
 [WEFT]
 Threads=13
-Color=11
+; Color=3  Omitted to trigger a warning
 Spacing=0.212
 Units=centimeters
 

@@ -21,7 +21,7 @@ class SectionData:
     The fields are:
     • metadata: a dict of name: value (as a str, or None if no value)
     • data: a list of non-metadata values.
-      Unless specified below, the data should a list of strings,
+      Unless specified below, the data should be a list of strings,
       one per line of data found in the file, with no processing.
     """
 
@@ -34,6 +34,9 @@ class SectionData:
             # Metadata is of the form {key}[ {value}]
             # (i.e. the value is optional)
             data = line[2:].split(None, maxsplit=1)
+            if not data:
+                # Ignore a line with no key
+                return
             key = data[0]
             value = data[1] if len(data) > 1 else None
             self.metadata[key] = value
@@ -83,8 +86,8 @@ def get_metadata_item(
     return result
 
 
-def process_color_table(section_info) -> dict[int, tuple[int, int, int]]:
-    """Convert the color table (called color palete or color palette in dtx).
+def process_color_table(section_info: SectionData) -> dict[int, tuple[int, int, int]]:
+    """Convert the color table (called color palet or color palette in dtx).
 
     Input format: one line per entry in the color table.
     Each entry is of the form "<r>,<g>,<b>" (e.g. "0,123,255")
@@ -102,7 +105,7 @@ def process_color_table(section_info) -> dict[int, tuple[int, int, int]]:
     return result
 
 
-def process_int_list(section_info) -> list[int]:
+def process_int_list(section_info: SectionData) -> list[int]:
     """Process a section of space-separated ints
 
     The input data may be distributed over multiple lines,
@@ -115,7 +118,7 @@ def process_int_list(section_info) -> list[int]:
     return [int(item) for item in section_data_str.split()]
 
 
-def process_threading(section_info) -> dict[int, set[int]]:
+def process_threading(section_info: SectionData) -> dict[int, set[int]]:
     """Process the threading section.
 
     Note that WIF supports multiple shafts per thread,
@@ -125,7 +128,7 @@ def process_threading(section_info) -> dict[int, set[int]]:
     return {thread + 1: {value} for thread, value in enumerate(intlist)}
 
 
-def process_liftplan(liftplan_info) -> dict[int, set[int]]:
+def process_liftplan(liftplan_info: SectionData) -> dict[int, set[int]]:
     """Process the liftplan section
 
     Input format: rows are picks, each a string of 0/1
@@ -140,19 +143,19 @@ def process_liftplan(liftplan_info) -> dict[int, set[int]]:
     return result
 
 
-def process_warpweft_colors(section_info) -> dict[int, int]:
+def process_warpweft_colors(section_info: SectionData) -> dict[int, int]:
     """Process a warp or weft colors section
 
     Input format: 0-based color indices into the color table
     as space-separated ints.
 
-    Return colors as a dict of thread index: 0-based color index
+    Return colors as a dict of thread index: 1-based color index
     """
     int_values = process_int_list(section_info)
     return {i + 1: value + 1 for i, value in enumerate(int_values)}
 
 
-def process_warpweft_spacing(section_info) -> dict[int, float]:
+def process_warpweft_spacing(section_info: SectionData) -> dict[int, float]:
     """Process a warp or weft spacing section
 
     Input format: spacing as space-separated ints, each a multiple of
@@ -164,7 +167,7 @@ def process_warpweft_spacing(section_info) -> dict[int, float]:
     return {i + 1: value * UnitFiberSpacing for i, value in enumerate(int_values)}
 
 
-def process_tieup(tieup_info) -> dict[int, set[int]]:
+def process_tieup(tieup_info: SectionData) -> dict[int, set[int]]:
     """Process the tieup section.
 
     Input format: rows are shafts, with shaft 1 as the last line.
@@ -173,8 +176,14 @@ def process_tieup(tieup_info) -> dict[int, set[int]]:
     Return the tieup as dict of 1-based treadle number:
     a list of 1-based shaft numbers.
     """
+    if not tieup_info.data:
+        return {}
     tieup_dict = {}
     num_treadles = len(tieup_info.data[0])
+    if any(len(boolstr) != num_treadles for boolstr in tieup_info.data):
+        raise RuntimeError(
+            f"Invalid tieup {tieup_info.data}: rows must all be the same length"
+        )
     for treadle in range(num_treadles):
         tieup_dict[treadle + 1] = {
             i + 1
@@ -195,7 +204,7 @@ def process_treadling(treadling_info: SectionData) -> dict[int, set[int]]:
 
     Return:
 
-    * 0-based treadle numbers (-1 means ignore this treadle).
+    * 1-based treadle numbers (0 means ignore this treadle).
     * Each line is a pick, a list of 1 or more treadles
 
     For example, if the compound treadling is as follows:
@@ -205,7 +214,7 @@ def process_treadling(treadling_info: SectionData) -> dict[int, set[int]]:
         pick 3: 1 4
 
     Then the input data is "1, 3, 4 2 1, 4"
-    and the returned data is [(0, 2, 3), (1,), (0, 3)]
+    and the returned data is [(1, 3, 4), (2,), (1, 4)]
     """
     treadling_data_str = " ".join(treadling_info.data)
     # Delete spaces after commas, so we can split the resulting string
@@ -249,14 +258,17 @@ def read_dtx(f: TextIO, filename: str = "?") -> PatternData:
         else:
             argdict[section_name] = {}
 
+    color_table = argdict.get("color_table")
     for ww_name in ("warp", "weft"):
+        default_color: int | None = None
         ww_colors: dict[int, int] | None = argdict.get(f"{ww_name}_colors")  # type: ignore
         if ww_colors:
-            default_color: int | None = ww_colors[1]
-        elif "color_table" in argdict:
-            default_color = dict(warp=1, weft=2)[ww_name]
-        else:
-            default_color = None
+            default_color = ww_colors[1]
+        elif color_table:
+            if ww_name == "weft":
+                default_color = 2 if 2 in color_table else 1  # type: ignore
+            else:
+                default_color = 1
 
         num_threads_name = dict(warp="ends", weft="picks")[ww_name]
         argdict[ww_name] = WarpWeftData(
@@ -267,7 +279,9 @@ def read_dtx(f: TextIO, filename: str = "?") -> PatternData:
             units="centimeters",
         )
 
-    source_version = get_data_item(sections, "imprint", 0, "ignored ?").split()[1]
+    # The version is the second word of the imprint, if present.
+    imprint_words = get_data_item(sections, "imprint", 0, "").split()
+    source_version = imprint_words[1] if len(imprint_words) > 1 else "?"
     if "." in source_version:
         # Drop everything after major.minor, if present,
         # to match what FiberWorks writes to WIF
@@ -276,7 +290,7 @@ def read_dtx(f: TextIO, filename: str = "?") -> PatternData:
     is_rising_shed = True
     for section_name in ("tieup", "liftplan"):
         section_info = sections.get(section_name)
-        if section_info is not None:
+        if section_info is not None and section_info.data:
             is_rising_shed = "%%sinking" not in section_info.metadata
             break
     else:
@@ -317,7 +331,8 @@ def read_dtx_sections(f: TextIO) -> dict[str, SectionData]:
             section_name = DtxToWifSectionNames.get(section_name, section_name)
             section_name = section_name.replace(" ", "_")
             sections[section_name] = SectionData()
-        else:
+        elif section_name:
+            # Ignore text before the first section
             sections[section_name].add_line(line)
 
     return sections

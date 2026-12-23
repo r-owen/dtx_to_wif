@@ -11,7 +11,6 @@ from dtx_to_wif import read_wrk, write_wif
 
 ORIG_DIR = importlib.resources.files("dtx_to_wif") / "../test_data/basic_wrk"
 SUBDIR = "basic_wrk"
-EXPECTED_SUBDIR = "desired_basic_wif"
 
 MULTI_PATTERN_RE = re.compile(r".* (\d)x$")
 

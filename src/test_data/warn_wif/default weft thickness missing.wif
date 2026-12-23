@@ -81,7 +81,7 @@ Units=centimeters
 [WEFT]
 Threads=13
 Color=2
-# Thickness=0.212  Omit this value to trigger a warning
+; Thickness=0.212  Omit this value to trigger a warning
 Units=centimeters
 
 [COLOR TABLE]

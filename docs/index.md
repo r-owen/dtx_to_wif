@@ -51,7 +51,7 @@ On Windows type:
 ```
 where `<...path...>` is the path to the file, as shown when you [installed](installing.md) `dtx_to_wif`.
 
-The path arguments can files or directories.
+The path arguments can be files or directories.
 All files in a directory are converted, as well as all subdirectories, sub-sub-directories, etc.
 
 Each new WIF file is written to the same directory as the original file with the same file name but a ".wif" extension.
@@ -72,12 +72,14 @@ If the program is not found, specify the path to it, as described in [installing
 On Windows type:
 
 ```
-<...path...>\diff_weaving.exe path1 path2 ...
+<...path...>\diff_weaving.exe path1 path2
 ```
 where `<...path...>` is the path to the file, as shown when you [installed](installing.md) `dtx_to_wif`.
 
-This utility focuses on the cloth created, rather than the details of how it is specified.
-Thus, for example, a liftplan pattern may compare equal to a treadled pattern.
+For tieup, treadling, etc.: the utility compares the shafts raised for each pick,
+rather than the details of how that is specified.
+Thus, for example, a liftplan pattern may compare equal to a treadled pattern,
+and a sinking shed pattern may compare equal to a rising shed pattern.
 
 The program also ignores thread thickness, thread separation, notes, pattern name, and program-specific data (private sections). The reason it ignores thread thickness and separation is because those are difficult to compare in a way that produces the expected results: they are floating point values that are quantized differently by different weaving programs, and may be in units that cannot be directly compared.
 
@@ -89,7 +91,7 @@ The following functions support all file formats except ProWeave .WRK
 (because they assume the input file contains one pattern):
 
 * [dtx_to_wif.read_pattern_file][dtx_to_wif.read_pattern_file] to read a file.
-* [dtx_to_wif.read_pattern_data][dtx_to_wif.read_pattern_data] to read the data as a string.
+* [dtx_to_wif.read_pattern_data][dtx_to_wif.read_pattern_data] to read string data.
 
 The data is read into an instance of [dtx_to_wif.PatternData][dtx_to_wif.PatternData].
 This is used by [base_loom_server](https://r-owen.github.io/base_loom_server) dobby loom control software.

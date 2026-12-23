@@ -75,7 +75,7 @@ Shafts=10
 [WARP]
 Threads=12
 Color=1
-# Spacing=0.212  Omit this value to trigger a warning
+; Spacing=0.212  Omit this value to trigger a warning
 Units=centimeters
 
 [WEFT]
