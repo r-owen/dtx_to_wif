@@ -53,6 +53,8 @@
               <ul class="current">
                 <li class="toctree-l1 current"><a class="reference internal current" href="#">Version History</a>
     <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#481-2026-12-22">4.8.1 2026-12-22</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#480-2026-12-15">4.8.0 2026-12-15</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#471-2026-09-03">4.7.1 2026-09-03</a>
@@ -133,6 +135,15 @@
             <div class="section" itemprop="articleBody">
               
                 <h1 id="version-history">Version History</h1>
+<h2 id="481-2026-12-22">4.8.1 2026-12-22</h2>
+<ul>
+<li>Fixed an incompatibility with Python 3.15:
+  the code used a private symbol from dataclasses, rather than the correct public symbol.
+  Thanks to Joan for the bug report.</li>
+<li>Changed the <code>make_liftplan</code> function to retain picks that lift no shafts.
+  This affects the <code>diff_weaving</code> command-line utility and the <code>diff_pattern</code> function:
+  picks that lift no shafts are compared, rather than being ignored.</li>
+</ul>
 <h2 id="480-2026-12-15">4.8.0 2026-12-15</h2>
 <ul>
 <li>Add support for ProWeave WRK files, including command line utility <code>wrk_to_wif</code>.</li>
