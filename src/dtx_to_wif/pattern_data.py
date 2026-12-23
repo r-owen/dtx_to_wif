@@ -214,7 +214,7 @@ class PatternData:
         self.liftplan = self._clean_ints_set_dict(self.liftplan)
 
         # Clean up the color_table, which has no default values
-        self.color_table = self._clean_dict(self.color_table, dataclasses._MISSING_TYPE)
+        self.color_table = self._clean_dict(self.color_table, dataclasses.MISSING)
 
         self.warp.threads = max(len(self.threading), self.warp.threads)
 
@@ -364,15 +364,18 @@ class PatternData:
     def _clean_dict(
         self, data: dict[int, ValueType], default_value: Any
     ) -> dict[int, ValueType]:
-        """Sort by keys and remove default entries.
+        """Make a copy of a dict of int: Any that is sorted by key
+        and omits default entries.
 
-        Use a default value of dataclasses.dataclasses._MISSING_TYPE,
-        or similar, if the dict has no default values.
+        To retain all values, specify default_value=dataclasses.MISSING,
+        or any other value that can't appear in the dict.
         """
         return {key: data[key] for key in sorted(data) if data[key] != default_value}
 
     def _clean_ints_set_dict(self, data: dict[int, set[int]]) -> dict[int, set[int]]:
-        """Sort by keys and remove items with default value ({} or {0})."""
+        """Make a copy of a dict of int: set-of-int that is sorted by key
+        and omit items with value {} or {0}.
+        """
         return {key: data[key] for key in sorted(data) if bool(data[key] - {0})}
 
 
