@@ -380,22 +380,17 @@ class PatternData:
 
 
 def make_liftplan(pattern: PatternData) -> dict[int, set[int]]:
-    """Generate a lift plan, with no 0 in the shafts and no empty shaft sets.
+    """Generate a lift plan with no 0 in the shafts.
 
-    If pattern has both a liftplan and treadling, ignore the treadling.
+    If the pattern has both a liftplan and treadling, ignore the treadling.
     """
     if pattern.liftplan:
-        return {
-            pick: shaft_set - {0}
-            for pick, shaft_set in pattern.liftplan.items()
-            if shaft_set - {0}
-        }
+        return {pick: shaft_set - {0} for pick, shaft_set in pattern.liftplan.items()}
 
     result: dict[int, set[int]] = {}
     for pick, treadle_set in pattern.treadling.items():
         shaft_set: set[int] = set()
         for treadle in treadle_set - {0}:
             shaft_set |= pattern.tieup[treadle]
-        if shaft_set:
-            result[pick] = shaft_set
+        result[pick] = shaft_set
     return result
