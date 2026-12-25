@@ -1,5 +1,29 @@
 # Version History
 
+## 4.9.0 2026-12-24
+
+* The command-line utilities now ignore the case of the file suffix.
+  So, for example, dtx_to_wif will convert foo.dtx, foo.DTX, foo.Dtx, etc.,
+  to foo.wif. Note that if you have foo.DTX and foo.dtx in the same directory,
+  dtx_to_wif will try to write the converted results for each to the same .wif file,
+  with the result that only one file is actually converted.
+* For patterns that contain both tieup and treadling, the liftplan (if present) is ignored.
+* Patterns with invalid default colors can now always be read;
+  the invalid values are changed to valid values, with a warning.
+  Formerly such files were only read if the default color was not
+  actually used in the cloth.
+* Changes for users of the in-memory data structures:
+
+  * Added `PatternData` methods `get_max_shaft`, `get_max_treadle`, and `get_pick`.
+    Use these when possible, to reduce the need to know details about the tieup, treadling, and liftplan.
+  * `make_liftplan` now elides picks that lift nothing.
+  
+* Fixed issues found by Claude AI, with help from the same. Fixes include:
+  * diff_patterns now correctly handles sinking shed patterns.
+  * Files with the common Windows encoding can now be read.
+  * Handles a wider variety of badly formed files.
+* Expanded the unit tests.
+
 ## 4.8.1 2026-12-22
 
 * Fixed an incompatibility with Python 3.15:
