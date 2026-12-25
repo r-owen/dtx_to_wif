@@ -6,7 +6,7 @@
   the code used a private symbol from dataclasses, rather than the correct public symbol.
   Thanks to Joan for the bug report.
 * Changed the `make_liftplan` function to retain picks that lift no shafts.
-  This affects the `diff_weaving` command-line utility and the `diff_pattern` function:
+  This affects the `diff_weaving` command-line utility and the `diff_patterns` function:
   picks that lift no shafts are compared, rather than being ignored.
 
 ## 4.8.0 2026-12-15
