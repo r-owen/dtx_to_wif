@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dtx_to_wif"
 dynamic = ["version"]
-description = "Convert handweaving files from dtx format (FiberWorks) to wif"
+description = "Convert several kinds of weaving pattern files to wif, including FiberWorks, TempoWeave and WeavePoint."
 authors = [
   { name="Russell Owen", email="r3owen@gmail.com" },
 ]
