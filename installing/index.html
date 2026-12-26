@@ -108,7 +108,8 @@ However, on Windows you may want to try Microsoft's app store.</p>
 <pre><code>python -m pip install dtx_to_wif
 </code></pre>
 <p>Watch the output carefully.
-Near the end, pip should tell you where it installed executables <code>dtx_to_wif</code> and <code>wpo_to_wif</code>.
+Near the end, pip should tell you where it installed the executables,
+such as <code>dtx_to_wif</code> and <code>twa_to_wif</code>.
 On Windows these will have extension ".exe", and they will probably be deeply buried.
 Record this information so you can find it later!</p>
 </li>
@@ -131,7 +132,7 @@ Describing how is out of scope for this document, but instructions are widely av
 <p>To upgrade to a newer version of <code>dtx_to_wif</code>:</p>
 <pre><code>python -m pip install --upgrade dtx_to_wif
 </code></pre>
-<p>You can also specify a specific version; seee pip's documentation for details.</p>
+<p>You can also specify a specific version; see pip's documentation for details.</p>
 </li>
 </ol>
 <h2 id="developer-info">Developer Info</h2>
@@ -142,11 +143,13 @@ Describing how is out of scope for this document, but instructions are widely av
 </li>
 <li>
 <p>Install an editable version of the package. From within the dtx_to_wif folder:</p>
-<p>python -m pip install -e ".[dev]"</p>
+<pre><code>python -m pip install -e ".[dev]"
+</code></pre>
 </li>
 <li>
 <p>Run unit tests:</p>
-<p>python -m unittest tests/test_*.py</p>
+<pre><code>python -m unittest tests/test_*.py
+</code></pre>
 </li>
 </ul>
               

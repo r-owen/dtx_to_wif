@@ -53,6 +53,8 @@
               <ul class="current">
                 <li class="toctree-l1 current"><a class="reference internal current" href="#">Version History</a>
     <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#490b1-2026-12-26">4.9.0b1 2026-12-26</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#481-2026-12-22">4.8.1 2026-12-22</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#480-2026-12-15">4.8.0 2026-12-15</a>
@@ -135,13 +137,45 @@
             <div class="section" itemprop="articleBody">
               
                 <h1 id="version-history">Version History</h1>
+<h2 id="490b1-2026-12-26">4.9.0b1 2026-12-26</h2>
+<ul>
+<li>The command-line utilities now ignore the case of the file suffix.
+  So, for example, dtx_to_wif will convert foo.dtx, foo.DTX, foo.Dtx, etc.,
+  to foo.wif. Note that if you have foo.DTX and foo.dtx in the same directory,
+  dtx_to_wif will try to write the converted results for each to the same .wif file,
+  with the result that only one file is actually converted.</li>
+<li>For patterns that contain both tieup and treadling, the liftplan (if present) is ignored.</li>
+<li>Patterns with invalid default colors can now always be read;
+  the invalid values are changed to valid values, with a warning.
+  Formerly such files were only read if the default color was not
+  actually used in the cloth.</li>
+<li>
+<p>Changes for users of the in-memory data structures:</p>
+<ul>
+<li>Added <code>PatternData</code> methods <code>get_max_shaft</code>, <code>get_max_treadle</code>, <code>get_pick_rising_shafts</code>, and <code>get_pick_shafts</code>.
+  Use these when possible, to reduce the need to know details about the tieup, treadling, and liftplan.</li>
+<li><code>make_liftplan</code> now elides picks that lift nothing.</li>
+</ul>
+</li>
+<li>
+<p>Fixed issues found by Claude AI, with help from the same. Fixes include:</p>
+<ul>
+<li>diff_patterns now correctly handles sinking shed patterns.</li>
+<li>Files with the common Windows encoding can now be read.</li>
+<li>Handles a wider variety of badly formed files.</li>
+</ul>
+</li>
+<li>
+<p>Expanded the unit tests.</p>
+</li>
+</ul>
 <h2 id="481-2026-12-22">4.8.1 2026-12-22</h2>
 <ul>
 <li>Fixed an incompatibility with Python 3.15:
   the code used a private symbol from dataclasses, rather than the correct public symbol.
   Thanks to Joan for the bug report.</li>
 <li>Changed the <code>make_liftplan</code> function to retain picks that lift no shafts.
-  This affects the <code>diff_weaving</code> command-line utility and the <code>diff_pattern</code> function:
+  This affects the <code>diff_weaving</code> command-line utility and the <code>diff_patterns</code> function:
   picks that lift no shafts are compared, rather than being ignored.</li>
 </ul>
 <h2 id="480-2026-12-15">4.8.0 2026-12-15</h2>
