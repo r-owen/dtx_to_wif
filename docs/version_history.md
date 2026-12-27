@@ -1,6 +1,6 @@
 # Version History
 
-## 4.9.0b1 2026-12-27
+## 4.9.0 2026-12-27
 
 * The command-line utilities now ignore the case of the file suffix.
   So, for example, dtx_to_wif will convert foo.dtx, foo.DTX, foo.Dtx, etc.,
