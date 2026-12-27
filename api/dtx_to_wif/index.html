@@ -100,6 +100,8 @@
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#dtx_to_wif.make_liftplan">make_liftplan</a>
     </li>
+    <li class="toctree-l2"><a class="reference internal" href="#dtx_to_wif.make_rising_liftplan">make_rising_liftplan</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#dtx_to_wif.read_pattern_data">read_pattern_data</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#dtx_to_wif.read_pattern_file">read_pattern_file</a>
@@ -210,7 +212,12 @@ Data for a weaving pattern.</p>
 <li>
 <p><span class="mkapi-item-name"><a href="./#dtx_to_wif.make_liftplan" title="dtx_to_wif.make_liftplan">make_liftplan</a></span>
  <span class="mkapi-dash">&mdash;</span>
-Generate a lift plan with no 0 in the shafts and no empty picks.</p>
+Generate a lift plan.</p>
+</li>
+<li>
+<p><span class="mkapi-item-name"><a href="./#dtx_to_wif.make_rising_liftplan" title="dtx_to_wif.make_rising_liftplan">make_rising_liftplan</a></span>
+ <span class="mkapi-dash">&mdash;</span>
+Generate a lift plan of shafts to raise, with no 0 in the shaft sets.</p>
 </li>
 <li>
 <p><span class="mkapi-item-name"><a href="./#dtx_to_wif.read_pattern_data" title="dtx_to_wif.read_pattern_data">read_pattern_data</a></span>
@@ -771,8 +778,6 @@ Units for spacing and thickness.</p>
 Thus indices are 1-based.</p>
 <p>Note that 0 is the standard value for "does not exist" or "does nothing".
 For example shaft 0 holds no warp threads and treadle 0 lifts no shafts.</p>
-<p>If the pattern has non-empty tieup and treadling then liftplan
-is set empty, to reduce the risk of inconsistencies.</p>
 <p>Note: num_shafts and num_treadles are provided to the constructor
 (and increased if necessary), so they may be larger than
 the max shaft and treadle number actually used in the pattern.
@@ -939,14 +944,16 @@ section name: dict of key: value, where both are strings.</p>
 </li>
 <li>
 <p><span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.threading"><code>threading</code></span>, <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.tieup"><code>tieup</code></span>, <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.treadling"><code>treadling</code></span>, and <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.liftplan"><code>liftplan</code></span> have their
-  keys sorted in ascending order.
-  Also entries with value <code>{}</code> or <code>{0}</code> are removed,
-  since those values mean the same thing as no entry.
-  However, 0 is not removed from sets containing other values.</p>
+  keys sorted in ascending order.</p>
 </li>
 <li>
-<p><span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.liftplan"><code>liftplan</code></span> is ignored and set empty if <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.tieup"><code>tieup</code></span> and <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.treadling"><code>treadling</code></span>
-  are provided, in order to prevent inconsistent patterns.</p>
+<p>if non-empty <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.tieup"><code>tieup</code></span>, <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.treadling"><code>treadling</code></span> and <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.liftplan"><code>liftplan</code></span> are all provided,
+  <span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData.liftplan"><code>liftplan</code></span> is only used if it matches the tieup and treadling.
+  Matching means it raises the same shafts (including shaft 0).
+  Note that missing entries raise no shafts, so treadling and liftplan
+  may match even if they have different #s of entries,
+  including a different largest pick number.
+  If they do not match, liftplan is set to {} with a warning.</p>
 </li>
 <li>
 <p>Issue a UserWarning and set warp/weft_thickness/spacing
@@ -1022,12 +1029,12 @@ If any warp/weft_color value is out of range.</p>
 <li>
 <p><span class="mkapi-item-name"><a href="./#dtx_to_wif.PatternData.get_num_ends" title="dtx_to_wif.PatternData.get_num_ends">get_num_ends</a></span>
  <span class="mkapi-dash">&mdash;</span>
-Get the maximum threaded warp end number.</p>
+Get the maximum warp end number in threading.</p>
 </li>
 <li>
 <p><span class="mkapi-item-name"><a href="./#dtx_to_wif.PatternData.get_num_picks" title="dtx_to_wif.PatternData.get_num_picks">get_num_picks</a></span>
  <span class="mkapi-dash">&mdash;</span>
-Get the maximum treadled pick number.</p>
+Get the maximum pick number in treadling or liftplan.</p>
 </li>
 <li>
 <p><span class="mkapi-item-name"><a href="./#dtx_to_wif.PatternData.get_max_shaft" title="dtx_to_wif.PatternData.get_max_shaft">get_max_shaft</a></span>
@@ -1042,12 +1049,12 @@ Get the max treadle number from tieup &amp; treadling, or liftplan.</p>
 <li>
 <p><span class="mkapi-item-name"><a href="./#dtx_to_wif.PatternData.get_pick_rising_shafts" title="dtx_to_wif.PatternData.get_pick_rising_shafts">get_pick_rising_shafts</a></span>
  <span class="mkapi-dash">&mdash;</span>
-Get the set of shafts to raise for the specified pick, with no 0.</p>
+Get the set of shafts to raise for the specified pick.</p>
 </li>
 <li>
 <p><span class="mkapi-item-name"><a href="./#dtx_to_wif.PatternData.get_pick_shafts" title="dtx_to_wif.PatternData.get_pick_shafts">get_pick_shafts</a></span>
  <span class="mkapi-dash">&mdash;</span>
-Get the set of shafts for the specified pick, with no 0.</p>
+Get the set of shafts for the specified pick.</p>
 </li>
 </ul>
 </div>
@@ -1067,7 +1074,7 @@ Get the set of shafts for the specified pick, with no 0.</p>
 <a href="./#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">PatternData</a><span class="mkapi-dot">.</span></span><span class="mkapi-object-name"><a href="./#dtx_to_wif.PatternData.get_num_ends" title="dtx_to_wif.PatternData.get_num_ends">get_num_ends</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">int</span></span>
 </p>
 <div class="mkapi-document">
-<p>Get the maximum threaded warp end number.</p>
+<p>Get the maximum warp end number in threading.</p>
 </div>
 <p class="mkapi-object mkapi-page-source" id="dtx_to_wif.PatternData.get_num_picks">
 <span class="mkapi-object-link">
@@ -1084,7 +1091,7 @@ Get the set of shafts for the specified pick, with no 0.</p>
 <a href="./#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">PatternData</a><span class="mkapi-dot">.</span></span><span class="mkapi-object-name"><a href="./#dtx_to_wif.PatternData.get_num_picks" title="dtx_to_wif.PatternData.get_num_picks">get_num_picks</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">int</span></span>
 </p>
 <div class="mkapi-document">
-<p>Get the maximum treadled pick number.</p>
+<p>Get the maximum pick number in treadling or liftplan.</p>
 </div>
 <p class="mkapi-object mkapi-page-source" id="dtx_to_wif.PatternData.get_max_shaft">
 <span class="mkapi-object-link">
@@ -1138,7 +1145,9 @@ even if no treadles raise it.</p>
 <a href="./#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">PatternData</a><span class="mkapi-dot">.</span></span><span class="mkapi-object-name"><a href="./#dtx_to_wif.PatternData.get_pick_rising_shafts" title="dtx_to_wif.PatternData.get_pick_rising_shafts">get_pick_rising_shafts</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-arg">pick_num</span><span class="mkapi-colon">: </span><span class="mkapi-ann">int</span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">set[int]</span></span>
 </p>
 <div class="mkapi-document">
-<p>Get the set of shafts to raise for the specified pick, with no 0.</p>
+<p>Get the set of shafts to raise for the specified pick.</p>
+<p>Unlike get_pick_shafts, this always elides shaft 0,
+since the meaning of shaft 0 is ambiguous for sinking shed.</p>
 <p class="mkapi-section">
 <span class="mkapi-object-link">
 <span class="mkapi-section-toggle" title="Toggle parameters">
@@ -1170,10 +1179,10 @@ the empty set.</p>
 </span>
 </span><span class="mkapi-object-kind">method</span>
 <span class="mkapi-object-parent">
-<a href="./#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">PatternData</a><span class="mkapi-dot">.</span></span><span class="mkapi-object-name"><a href="./#dtx_to_wif.PatternData.get_pick_shafts" title="dtx_to_wif.PatternData.get_pick_shafts">get_pick_shafts</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-arg">pick_num</span><span class="mkapi-colon">: </span><span class="mkapi-ann">int</span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">set[int]</span></span>
+<a href="./#dtx_to_wif.PatternData" title="dtx_to_wif.PatternData">PatternData</a><span class="mkapi-dot">.</span></span><span class="mkapi-object-name"><a href="./#dtx_to_wif.PatternData.get_pick_shafts" title="dtx_to_wif.PatternData.get_pick_shafts">get_pick_shafts</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-arg">pick_num</span><span class="mkapi-colon">: </span><span class="mkapi-ann">int</span><span class="mkapi-comma">, </span><span class="mkapi-arg">elide_shaft_0</span><span class="mkapi-equal">=</span><span class="mkapi-default">True</span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">set[int]</span></span>
 </p>
 <div class="mkapi-document">
-<p>Get the set of shafts for the specified pick, with no 0.</p>
+<p>Get the set of shafts for the specified pick.</p>
 <p>If self.is_rising_shed true this is the shafts to raise,
 otherwise it is the shafts to lower.</p>
 <p class="mkapi-section">
@@ -1192,6 +1201,11 @@ otherwise it is the shafts to lower.</p>
 1-based pick number. Out of range values return
 the empty set.</p>
 </li>
+<li>
+<p><span class="mkapi-item-name">elide_shaft_0</span>
+ <span class="mkapi-dash">&mdash;</span>
+If true, elide shaft 0 from the returned shaft set.</p>
+</li>
 </ul>
 </div>
 </div>
@@ -1204,11 +1218,73 @@ the empty set.</p>
 <i class="fa-regular fa-square-minus"></i>
 </span>
 </span>
-<span class="mkapi-object-name"><a href="./#dtx_to_wif.make_liftplan" title="dtx_to_wif.make_liftplan">make_liftplan</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-arg">pattern</span><span class="mkapi-colon">: </span><span class="mkapi-ann"><span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData">PatternData</span></span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">dict[int, set[int]]</span></span>
+<span class="mkapi-object-name"><a href="./#dtx_to_wif.make_liftplan" title="dtx_to_wif.make_liftplan">make_liftplan</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-arg">pattern</span><span class="mkapi-colon">: </span><span class="mkapi-ann"><span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData">PatternData</span></span><span class="mkapi-comma">, </span><span class="mkapi-arg">elide_shaft_0</span><span class="mkapi-colon">: </span><span class="mkapi-ann">bool</span><span class="mkapi-equal"> = </span><span class="mkapi-default">True</span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">dict[int, set[int]]</span></span>
 </p>
 <div class="mkapi-document">
-<p>Generate a lift plan with no 0 in the shafts and no empty picks.</p>
-<p>If the pattern has both a liftplan and treadling, ignore the liftplan.</p>
+<p>Generate a lift plan.</p>
+<p>This contains the shafts to lower if self.is_rising_shed is false.</p>
+<p>If the pattern has non-empty tieup and treadling,
+use those to compute the liftplan, ignoring self.liftplan.</p>
+<p class="mkapi-section">
+<span class="mkapi-object-link">
+<span class="mkapi-section-toggle" title="Toggle parameters">
+<i class="fa-regular fa-square-minus"></i>
+</span>
+</span>
+<span class="mkapi-section-name">Parameters</span>
+</p>
+<div class="mkapi-section-content">
+<ul class="mkapi-item-list">
+<li>
+<p><span class="mkapi-item-name">pattern</span> : 
+<span class="mkapi-item-type"><span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData">PatternData</span></span> <span class="mkapi-dash">&mdash;</span>
+the pattern to use.</p>
+</li>
+<li>
+<p><span class="mkapi-item-name">elide_shaft_0</span> : 
+<span class="mkapi-item-type">bool</span> <span class="mkapi-dash">&mdash;</span>
+If true, elide shaft 0 from the returned liftplan.</p>
+</li>
+</ul>
+</div>
+</div>
+<p class="mkapi-object mkapi-page-source" id="dtx_to_wif.make_rising_liftplan">
+<span class="mkapi-object-link">
+
+<span class="mkapi-definition-link"></span>
+
+<span class="mkapi-document-toggle" title="Toggle all docs">
+<i class="fa-regular fa-square-minus"></i>
+</span>
+</span>
+<span class="mkapi-object-name"><a href="./#dtx_to_wif.make_rising_liftplan" title="dtx_to_wif.make_rising_liftplan">make_rising_liftplan</a></span><span class="mkapi-signature"><span class="mkapi-paren">(</span><span class="mkapi-arg">pattern</span><span class="mkapi-colon">: </span><span class="mkapi-ann"><span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData">PatternData</span></span><span class="mkapi-paren">)</span><span class="mkapi-arrow"> → </span><span class="mkapi-return">dict[int, set[int]]</span></span>
+</p>
+<div class="mkapi-document">
+<p>Generate a lift plan of shafts to raise, with no 0 in the shaft sets.</p>
+<p>If the pattern has non-empty tieup and treadling,
+use those to compute the liftplan, ignoring self.liftplan.</p>
+<p class="mkapi-section">
+<span class="mkapi-object-link">
+<span class="mkapi-section-toggle" title="Toggle parameters">
+<i class="fa-regular fa-square-minus"></i>
+</span>
+</span>
+<span class="mkapi-section-name">Parameters</span>
+</p>
+<div class="mkapi-section-content">
+<ul class="mkapi-item-list">
+<li>
+<p><span class="mkapi-item-name">pattern</span> : 
+<span class="mkapi-item-type"><span class="mkapi-tooltip" title="dtx_to_wif.pattern_data.PatternData">PatternData</span></span> <span class="mkapi-dash">&mdash;</span>
+the pattern to use.</p>
+</li>
+<li>
+<p><span class="mkapi-item-name">elide_shaft_0</span>
+ <span class="mkapi-dash">&mdash;</span>
+If true, elide shaft 0 from the returned liftplan.</p>
+</li>
+</ul>
+</div>
 </div>
 <p class="mkapi-object mkapi-page-source" id="dtx_to_wif.read_pattern_data">
 <span class="mkapi-object-link">
