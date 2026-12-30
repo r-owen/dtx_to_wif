@@ -2,15 +2,14 @@ import copy
 import itertools
 import unittest
 
-from dtx_to_wif.diff_patterns import compare_shaft_dicts
-
-from dtx_to_wif import (  # isort:skip
+from dtx_to_wif import (
     PatternData,
     TreadlingType,
     WarpWeftData,
     diff_patterns,
     make_liftplan,
 )
+from dtx_to_wif.diff_patterns import compare_shaft_dicts
 
 # Use deep copies of this pattern in the tests.
 # Deep copies allow the test to modify one pattern

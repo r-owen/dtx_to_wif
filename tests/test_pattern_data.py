@@ -2,7 +2,7 @@ import copy
 import unittest
 from typing import Any
 
-from dtx_to_wif import (  # isort:skip
+from dtx_to_wif import (
     PatternData,
     TreadlingType,
     WarpWeftData,
@@ -97,7 +97,7 @@ class TestPatternData(unittest.TestCase):
         assert pattern.liftplan == {}
 
         # Remove entries that make a difference
-        for pick in liftplan2.keys():
+        for pick in liftplan2:
             liftplan4 = copy.deepcopy(liftplan2)
             del liftplan4[pick]
             with self.assertWarns(UserWarning):

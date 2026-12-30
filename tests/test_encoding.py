@@ -6,16 +6,15 @@ import tempfile
 import unittest
 from unittest import mock
 
-from dtx_to_wif.decode_text import decode_text
-from dtx_to_wif.wrk_reader import read_notes
-
-from dtx_to_wif import (  # isort:skip
+from dtx_to_wif import (
     BinaryFileReader,
     read_dtx,
     read_pattern_file,
     run_dtx_to_wif,
     write_wif,
 )
+from dtx_to_wif.decode_text import decode_text
+from dtx_to_wif.wrk_reader import read_notes
 
 NOTE_LINES = ["café – 10°", "second line"]
 NOTES = {i + 1: line for i, line in enumerate(NOTE_LINES)}
@@ -33,9 +32,7 @@ DTX_TEXT = """@@StartDTX
 1 2
 
 @@Notes
-""" + "\n".join(
-    NOTE_LINES
-)
+""" + "\n".join(NOTE_LINES)
 
 
 class TestEncoding(unittest.TestCase):
