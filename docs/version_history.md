@@ -1,5 +1,10 @@
 # Version History
 
+## 4.9.1 ??
+
+* Update pre-commit configuration.
+* Minor style improvements.
+
 ## 4.9.0 2026-12-27
 
 * The command-line utilities now ignore the case of the file suffix.
